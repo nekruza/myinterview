@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useState } from "react";
+import { useState } from "react";
 import { track } from "@/lib/mixpanel";
 import { WaitlistModal } from "@/components/WaitlistModal";
 
@@ -182,7 +182,7 @@ const PILLARS = [
 ];
 
 
-export const CareerSolutionSection: FC = () => {
+export function CareerSolutionSection() {
   const [modalOpen, setModalOpen] = useState(false);
 
   return (
@@ -423,4 +423,4 @@ export const CareerSolutionSection: FC = () => {
       <WaitlistModal open={modalOpen} onClose={() => setModalOpen(false)} />
     </section>
   );
-};
+}

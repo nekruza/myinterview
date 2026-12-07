@@ -1,8 +1,8 @@
 "use client";
 
-import { FC, useEffect } from "react";
+import { useEffect } from "react";
 
-export const SmoothScroll: FC = () => {
+export function SmoothScroll() {
   useEffect(() => {
     // Smooth scroll for anchor links
     const handleClick = (e: MouseEvent) => {
@@ -24,4 +24,4 @@ export const SmoothScroll: FC = () => {
   }, []);
 
   return null;
-};
+}

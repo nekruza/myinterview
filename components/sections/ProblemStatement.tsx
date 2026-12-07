@@ -1,5 +1,3 @@
-import { FC } from "react";
-
 const PROBLEMS = [
   {
     number: "01",
@@ -24,7 +22,7 @@ const PROBLEMS = [
   },
 ];
 
-export const ProblemStatement: FC = () => {
+export function ProblemStatement() {
   return (
     <section
       aria-labelledby="problem-heading"
@@ -125,4 +123,4 @@ export const ProblemStatement: FC = () => {
       </div>
     </section>
   );
-};
+}

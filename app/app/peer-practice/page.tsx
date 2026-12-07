@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import {
@@ -131,11 +131,11 @@ function getAvatarColor(id: string): string {
 
 /* ─── avatar component ─── */
 
-const UserAvatar: FC<{
+function UserAvatar({ profile, size = "md", className = "" }: {
   profile: Profile | null;
   size?: "sm" | "md" | "lg";
   className?: string;
-}> = ({ profile, size = "md", className = "" }) => {
+}) {
   const sizeClasses = {
     sm: "w-7 h-7 text-[10px]",
     md: "w-9 h-9 text-xs",
@@ -161,17 +161,17 @@ const UserAvatar: FC<{
       {getInitials(profile?.full_name ?? null)}
     </div>
   );
-};
+}
 
 /* ─── session card ─── */
 
-const SessionCard: FC<{
+function SessionCard({ session, userId, onJoin, onLeave, joiningId }: {
   session: PeerSession;
   userId: string;
   onJoin: (sessionId: string) => Promise<void>;
   onLeave: (sessionId: string) => Promise<void>;
   joiningId: string | null;
-}> = ({ session, userId, onJoin, onLeave, joiningId }) => {
+}) {
   const isHost = session.host_id === userId;
   const myParticipation = session.participants.find((p) => p.user_id === userId);
   const isPending = myParticipation?.status === "pending";
@@ -385,15 +385,15 @@ const SessionCard: FC<{
       </div>
     </div>
   );
-};
+}
 
 /* ─── create session dialog ─── */
 
-const CreateSessionDialog: FC<{
+function CreateSessionDialog({ open, onOpenChange, createMutation }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   createMutation: ReturnType<typeof useCreatePeerSession>;
-}> = ({ open, onOpenChange, createMutation }) => {
+}) {
   const [title, setTitle] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
@@ -645,41 +645,45 @@ const CreateSessionDialog: FC<{
       </DialogContent>
     </Dialog>
   );
-};
+}
 
 /* ─── empty state ─── */
 
-const EmptyState: FC<{ onCreateClick: () => void }> = ({ onCreateClick }) => (
-  <div className="text-center py-16">
-    <div
-      className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4"
-      style={{ background: "#f4fdf3" }}
-    >
-      <Users className="w-8 h-8" style={{ color: "#2dec29" }} />
+function EmptyState({ onCreateClick }: { onCreateClick: () => void }) {
+  return (
+    <div className="text-center py-16">
+      <div
+        className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4"
+        style={{ background: "#f4fdf3" }}
+      >
+        <Users className="w-8 h-8" style={{ color: "#2dec29" }} />
+      </div>
+      <h3 className="font-bold text-secondary text-lg mb-1">
+        No sessions yet
+      </h3>
+      <p className="text-sm text-neutral-500 mb-6 max-w-sm mx-auto">
+        Be the first to create a practice session. Share your meeting link and
+        practice behavioral interviews with a peer.
+      </p>
+      <button
+        onClick={onCreateClick}
+        className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-bold text-sm transition-all duration-100 shadow-[4px_4px_0px_0px_#1A1A1A] hover:brightness-95 active:translate-y-1 active:shadow-[2px_2px_0px_0px_#1A1A1A]"
+        style={{ background: "#2dec29", color: "#112715" }}
+      >
+        <Plus className="w-4 h-4" />
+        Create First Session
+      </button>
     </div>
-    <h3 className="font-bold text-secondary text-lg mb-1">
-      No sessions yet
-    </h3>
-    <p className="text-sm text-neutral-500 mb-6 max-w-sm mx-auto">
-      Be the first to create a practice session. Share your meeting link and
-      practice behavioral interviews with a peer.
-    </p>
-    <button
-      onClick={onCreateClick}
-      className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-bold text-sm transition-all duration-100 shadow-[4px_4px_0px_0px_#1A1A1A] hover:brightness-95 active:translate-y-1 active:shadow-[2px_2px_0px_0px_#1A1A1A]"
-      style={{ background: "#2dec29", color: "#112715" }}
-    >
-      <Plus className="w-4 h-4" />
-      Create First Session
-    </button>
-  </div>
-);
+  );
+}
 
 /* ─── main page ─── */
 
-const PeerPracticePage: FC = () => <PeerPracticeContent />;
+function PeerPracticePage() {
+  return <PeerPracticeContent />;
+}
 
-const PeerPracticeContent: FC = () => {
+function PeerPracticeContent() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [comingSoonOpen, setComingSoonOpen] = useState(false);
   const [joiningId, setJoiningId] = useState<string | null>(null);
@@ -991,6 +995,6 @@ const PeerPracticeContent: FC = () => {
       />
     </div>
   );
-};
+}
 
 export default PeerPracticePage;

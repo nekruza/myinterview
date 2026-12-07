@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface AudioWaveformProps {
   analyserData?: Uint8Array;
@@ -10,13 +10,13 @@ interface AudioWaveformProps {
   className?: string;
 }
 
-export const AudioWaveform: FC<AudioWaveformProps> = ({
+export function AudioWaveform({
   analyserData,
   isActive,
   barCount = 5,
   variant,
   className = "",
-}) => {
+}: AudioWaveformProps) {
   const [aiBars, setAiBars] = useState<number[]>(() =>
     Array.from({ length: barCount }, () => 4)
   );
@@ -83,4 +83,4 @@ export const AudioWaveform: FC<AudioWaveformProps> = ({
       ))}
     </div>
   );
-};
+}

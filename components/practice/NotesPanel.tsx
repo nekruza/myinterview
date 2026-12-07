@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useState } from "react";
+import { useState } from "react";
 import { X, BookOpen } from "lucide-react";
 
 interface NotesPanelProps {
@@ -8,7 +8,7 @@ interface NotesPanelProps {
   onClose: () => void;
 }
 
-export const NotesPanel: FC<NotesPanelProps> = ({ isOpen, onClose }) => {
+export function NotesPanel({ isOpen, onClose }: NotesPanelProps) {
   const [notes, setNotes] = useState("");
 
   if (!isOpen) return null;
@@ -90,4 +90,4 @@ export const NotesPanel: FC<NotesPanelProps> = ({ isOpen, onClose }) => {
       </div>
     </div>
   );
-};
+}

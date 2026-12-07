@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { track } from "@/lib/mixpanel";
 import type { User } from "@supabase/supabase-js";
 
-export const Navigation: FC = () => {
+export function Navigation() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
@@ -237,4 +237,4 @@ export const Navigation: FC = () => {
       )}
     </nav>
   );
-};
+}

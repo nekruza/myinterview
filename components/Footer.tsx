@@ -1,10 +1,9 @@
 "use client";
 
-import { FC } from "react";
 import Link from "next/link";
 import Image from "next/image";
 
-export const Footer: FC = () => {
+export function Footer() {
   const footerLinks = {
     resources: [
       { name: "Features", href: "#features" },
@@ -152,4 +151,4 @@ export const Footer: FC = () => {
       </div>
     </footer>
   );
-};
+}

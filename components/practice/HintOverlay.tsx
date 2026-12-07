@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useEffect } from "react";
+import { useEffect } from "react";
 import { Lightbulb, X } from "lucide-react";
 
 interface HintOverlayProps {
@@ -8,7 +8,7 @@ interface HintOverlayProps {
   onDismiss: () => void;
 }
 
-export const HintOverlay: FC<HintOverlayProps> = ({ hint, onDismiss }) => {
+export function HintOverlay({ hint, onDismiss }: HintOverlayProps) {
   useEffect(() => {
     if (!hint) return;
     const timer = setTimeout(onDismiss, 22000);
@@ -47,4 +47,4 @@ export const HintOverlay: FC<HintOverlayProps> = ({ hint, onDismiss }) => {
       </div>
     </div>
   );
-};
+}

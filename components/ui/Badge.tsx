@@ -1,4 +1,3 @@
-import { FC } from "react";
 import { cn } from "@/lib/utils";
 
 export interface BadgeProps {
@@ -7,11 +6,11 @@ export interface BadgeProps {
   className?: string;
 }
 
-export const Badge: FC<BadgeProps> = ({
+export function Badge({
   variant = "primary",
   children,
   className,
-}) => {
+}: BadgeProps) {
   const variantStyles = {
     primary: "bg-primary/10 text-primary",
     secondary: "bg-secondary/10 text-secondary",
@@ -30,4 +29,4 @@ export const Badge: FC<BadgeProps> = ({
       {children}
     </span>
   );
-};
+}

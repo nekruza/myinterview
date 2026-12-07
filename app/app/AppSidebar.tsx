@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -91,7 +91,7 @@ interface AppSidebarProps {
   avatarUrl: string | null;
 }
 
-export const AppSidebar: FC<AppSidebarProps> = ({ userEmail, avatarUrl }) => {
+export function AppSidebar({ userEmail, avatarUrl }: AppSidebarProps) {
   const isAuthed = !!userEmail;
   const pathname = usePathname();
   const router = useRouter();
@@ -782,4 +782,4 @@ export const AppSidebar: FC<AppSidebarProps> = ({ userEmail, avatarUrl }) => {
       )}
     </>
   );
-};
+}

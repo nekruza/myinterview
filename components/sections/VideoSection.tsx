@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -42,7 +42,7 @@ const INTERVIEWERS: Interviewer[] = [
   },
 ];
 
-export const VideoSection: FC = () => {
+export function VideoSection() {
   const [negativeMargin, setNegativeMargin] = useState(150);
 
   useEffect(() => {
@@ -151,4 +151,4 @@ export const VideoSection: FC = () => {
       </div>
     </section>
   );
-};
+}

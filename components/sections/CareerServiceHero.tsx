@@ -1,9 +1,7 @@
 "use client";
 
-import { FC } from "react";
-
 /* ─── Hero ───────────────────────────────────────────────────────────────── */
-export const CareerServiceHero: FC = () => {
+export function CareerServiceHero() {
   return (
     <section
       id="hero-section"
@@ -109,4 +107,4 @@ export const CareerServiceHero: FC = () => {
 
     </section>
   );
-};
+}

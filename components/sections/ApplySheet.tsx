@@ -1,6 +1,6 @@
 "use client";
 
-import React, { FC, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   Sheet,
   SheetContent,
@@ -35,7 +35,7 @@ interface ApplySheetProps {
   onClose: () => void;
 }
 
-export const ApplySheet: FC<ApplySheetProps> = ({ role, open, onClose }) => {
+export function ApplySheet({ role, open, onClose }: ApplySheetProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -287,4 +287,4 @@ export const ApplySheet: FC<ApplySheetProps> = ({ role, open, onClose }) => {
       </SheetContent>
     </Sheet>
   );
-};
+}

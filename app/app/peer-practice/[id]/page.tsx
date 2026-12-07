@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useState, use } from "react";
+import { useState, use } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { usePeerSession, useJoinPeerSession, useLeavePeerSession, useRespondToJoin } from "@/lib/queries/peer-sessions";
@@ -157,11 +157,11 @@ function formatRelativeTime(dateStr: string): string {
 
 /* ─── avatar component ─── */
 
-const UserAvatar: FC<{
+function UserAvatar({ profile, size = "md", className = "" }: {
   profile: Profile | null;
   size?: "sm" | "md" | "lg" | "xl";
   className?: string;
-}> = ({ profile, size = "md", className = "" }) => {
+}) {
   const sizeClasses = {
     sm: "w-7 h-7 text-[10px]",
     md: "w-9 h-9 text-xs",
@@ -188,188 +188,196 @@ const UserAvatar: FC<{
       {getInitials(profile?.full_name ?? null)}
     </div>
   );
-};
+}
 
 /* ─── hero illustration ─── */
 
-const HeroIllustration: FC = () => (
-  <svg
-    viewBox="0 0 280 220"
-    fill="none"
-    className="w-full h-full"
-    xmlns="http://www.w3.org/2000/svg"
-  >
-    {/* Video call window */}
-    <rect x="40" y="20" width="200" height="140" rx="16" fill="rgba(45,236,41,0.08)" stroke="rgba(45,236,41,0.2)" strokeWidth="1.5" />
-    <rect x="40" y="20" width="200" height="28" rx="16" fill="rgba(45,236,41,0.12)" />
-    <circle cx="58" cy="34" r="5" fill="#ef4444" opacity="0.7" />
-    <circle cx="74" cy="34" r="5" fill="#f59e0b" opacity="0.7" />
-    <circle cx="90" cy="34" r="5" fill="#2dec29" opacity="0.7" />
+function HeroIllustration() {
+  return (
+    <svg
+      viewBox="0 0 280 220"
+      fill="none"
+      className="w-full h-full"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      {/* Video call window */}
+      <rect x="40" y="20" width="200" height="140" rx="16" fill="rgba(45,236,41,0.08)" stroke="rgba(45,236,41,0.2)" strokeWidth="1.5" />
+      <rect x="40" y="20" width="200" height="28" rx="16" fill="rgba(45,236,41,0.12)" />
+      <circle cx="58" cy="34" r="5" fill="#ef4444" opacity="0.7" />
+      <circle cx="74" cy="34" r="5" fill="#f59e0b" opacity="0.7" />
+      <circle cx="90" cy="34" r="5" fill="#2dec29" opacity="0.7" />
 
-    {/* Person 1 - left */}
-    <rect x="55" y="60" width="80" height="85" rx="10" fill="rgba(45,236,41,0.06)" stroke="rgba(45,236,41,0.15)" strokeWidth="1" />
-    <circle cx="95" cy="88" r="16" fill="#3b82f6" opacity="0.8" />
-    <text x="95" y="93" textAnchor="middle" fill="white" fontSize="12" fontWeight="bold">A</text>
-    <rect x="75" y="112" width="40" height="4" rx="2" fill="rgba(255,255,255,0.2)" />
-    <rect x="82" y="120" width="26" height="3" rx="1.5" fill="rgba(255,255,255,0.1)" />
+      {/* Person 1 - left */}
+      <rect x="55" y="60" width="80" height="85" rx="10" fill="rgba(45,236,41,0.06)" stroke="rgba(45,236,41,0.15)" strokeWidth="1" />
+      <circle cx="95" cy="88" r="16" fill="#3b82f6" opacity="0.8" />
+      <text x="95" y="93" textAnchor="middle" fill="white" fontSize="12" fontWeight="bold">A</text>
+      <rect x="75" y="112" width="40" height="4" rx="2" fill="rgba(255,255,255,0.2)" />
+      <rect x="82" y="120" width="26" height="3" rx="1.5" fill="rgba(255,255,255,0.1)" />
 
-    {/* Person 2 - right */}
-    <rect x="145" y="60" width="80" height="85" rx="10" fill="rgba(45,236,41,0.06)" stroke="rgba(45,236,41,0.15)" strokeWidth="1" />
-    <circle cx="185" cy="88" r="16" fill="#2dec29" opacity="0.8" />
-    <text x="185" y="93" textAnchor="middle" fill="#112715" fontSize="12" fontWeight="bold">B</text>
-    <rect x="165" y="112" width="40" height="4" rx="2" fill="rgba(255,255,255,0.2)" />
-    <rect x="172" y="120" width="26" height="3" rx="1.5" fill="rgba(255,255,255,0.1)" />
+      {/* Person 2 - right */}
+      <rect x="145" y="60" width="80" height="85" rx="10" fill="rgba(45,236,41,0.06)" stroke="rgba(45,236,41,0.15)" strokeWidth="1" />
+      <circle cx="185" cy="88" r="16" fill="#2dec29" opacity="0.8" />
+      <text x="185" y="93" textAnchor="middle" fill="#112715" fontSize="12" fontWeight="bold">B</text>
+      <rect x="165" y="112" width="40" height="4" rx="2" fill="rgba(255,255,255,0.2)" />
+      <rect x="172" y="120" width="26" height="3" rx="1.5" fill="rgba(255,255,255,0.1)" />
 
-    {/* Speech bubble left */}
-    <rect x="2" y="55" width="44" height="26" rx="8" fill="rgba(45,236,41,0.15)" stroke="rgba(45,236,41,0.3)" strokeWidth="1" />
-    <rect x="10" y="63" width="28" height="3" rx="1.5" fill="rgba(45,236,41,0.4)" />
-    <rect x="10" y="70" width="18" height="3" rx="1.5" fill="rgba(45,236,41,0.25)" />
-    <polygon points="42,75 46,81 38,75" fill="rgba(45,236,41,0.15)" />
+      {/* Speech bubble left */}
+      <rect x="2" y="55" width="44" height="26" rx="8" fill="rgba(45,236,41,0.15)" stroke="rgba(45,236,41,0.3)" strokeWidth="1" />
+      <rect x="10" y="63" width="28" height="3" rx="1.5" fill="rgba(45,236,41,0.4)" />
+      <rect x="10" y="70" width="18" height="3" rx="1.5" fill="rgba(45,236,41,0.25)" />
+      <polygon points="42,75 46,81 38,75" fill="rgba(45,236,41,0.15)" />
 
-    {/* Speech bubble right */}
-    <rect x="234" y="70" width="44" height="26" rx="8" fill="rgba(139,92,246,0.15)" stroke="rgba(139,92,246,0.3)" strokeWidth="1" />
-    <rect x="242" y="78" width="28" height="3" rx="1.5" fill="rgba(139,92,246,0.4)" />
-    <rect x="242" y="85" width="18" height="3" rx="1.5" fill="rgba(139,92,246,0.25)" />
-    <polygon points="238,90 234,96 242,90" fill="rgba(139,92,246,0.15)" />
+      {/* Speech bubble right */}
+      <rect x="234" y="70" width="44" height="26" rx="8" fill="rgba(139,92,246,0.15)" stroke="rgba(139,92,246,0.3)" strokeWidth="1" />
+      <rect x="242" y="78" width="28" height="3" rx="1.5" fill="rgba(139,92,246,0.4)" />
+      <rect x="242" y="85" width="18" height="3" rx="1.5" fill="rgba(139,92,246,0.25)" />
+      <polygon points="238,90 234,96 242,90" fill="rgba(139,92,246,0.15)" />
 
-    {/* Connection dots */}
-    <circle cx="140" cy="92" r="3" fill="#2dec29" opacity="0.6">
-      <animate attributeName="opacity" values="0.3;0.8;0.3" dur="2s" repeatCount="indefinite" />
-    </circle>
-    <circle cx="140" cy="82" r="2" fill="#2dec29" opacity="0.4">
-      <animate attributeName="opacity" values="0.2;0.6;0.2" dur="2s" begin="0.5s" repeatCount="indefinite" />
-    </circle>
-    <circle cx="140" cy="102" r="2" fill="#2dec29" opacity="0.4">
-      <animate attributeName="opacity" values="0.2;0.6;0.2" dur="2s" begin="1s" repeatCount="indefinite" />
-    </circle>
+      {/* Connection dots */}
+      <circle cx="140" cy="92" r="3" fill="#2dec29" opacity="0.6">
+        <animate attributeName="opacity" values="0.3;0.8;0.3" dur="2s" repeatCount="indefinite" />
+      </circle>
+      <circle cx="140" cy="82" r="2" fill="#2dec29" opacity="0.4">
+        <animate attributeName="opacity" values="0.2;0.6;0.2" dur="2s" begin="0.5s" repeatCount="indefinite" />
+      </circle>
+      <circle cx="140" cy="102" r="2" fill="#2dec29" opacity="0.4">
+        <animate attributeName="opacity" values="0.2;0.6;0.2" dur="2s" begin="1s" repeatCount="indefinite" />
+      </circle>
 
-    {/* Floating elements */}
-    <circle cx="25" cy="170" r="8" fill="rgba(45,236,41,0.1)" stroke="rgba(45,236,41,0.2)" strokeWidth="1">
-      <animate attributeName="cy" values="170;164;170" dur="3s" repeatCount="indefinite" />
-    </circle>
-    <text x="25" y="173" textAnchor="middle" fontSize="8" fill="rgba(45,236,41,0.5)">R</text>
+      {/* Floating elements */}
+      <circle cx="25" cy="170" r="8" fill="rgba(45,236,41,0.1)" stroke="rgba(45,236,41,0.2)" strokeWidth="1">
+        <animate attributeName="cy" values="170;164;170" dur="3s" repeatCount="indefinite" />
+      </circle>
+      <text x="25" y="173" textAnchor="middle" fontSize="8" fill="rgba(45,236,41,0.5)">R</text>
 
-    <circle cx="255" cy="175" r="8" fill="rgba(45,236,41,0.1)" stroke="rgba(45,236,41,0.2)" strokeWidth="1">
-      <animate attributeName="cy" values="175;169;175" dur="3.5s" repeatCount="indefinite" />
-    </circle>
-    <text x="255" y="178" textAnchor="middle" fontSize="8" fill="rgba(45,236,41,0.5)">S</text>
+      <circle cx="255" cy="175" r="8" fill="rgba(45,236,41,0.1)" stroke="rgba(45,236,41,0.2)" strokeWidth="1">
+        <animate attributeName="cy" values="175;169;175" dur="3.5s" repeatCount="indefinite" />
+      </circle>
+      <text x="255" y="178" textAnchor="middle" fontSize="8" fill="rgba(45,236,41,0.5)">S</text>
 
-    {/* Star badge */}
-    <rect x="100" y="170" width="80" height="24" rx="12" fill="rgba(45,236,41,0.15)" stroke="rgba(45,236,41,0.3)" strokeWidth="1" />
-    <text x="140" y="186" textAnchor="middle" fontSize="9" fill="rgba(45,236,41,0.8)" fontWeight="600">R-STAR Method</text>
+      {/* Star badge */}
+      <rect x="100" y="170" width="80" height="24" rx="12" fill="rgba(45,236,41,0.15)" stroke="rgba(45,236,41,0.3)" strokeWidth="1" />
+      <text x="140" y="186" textAnchor="middle" fontSize="9" fill="rgba(45,236,41,0.8)" fontWeight="600">R-STAR Method</text>
 
-    {/* Sparkle effects */}
-    <path d="M60 180 L62 175 L64 180 L62 185Z" fill="rgba(45,236,41,0.3)">
-      <animate attributeName="opacity" values="0.1;0.5;0.1" dur="2.5s" repeatCount="indefinite" />
-    </path>
-    <path d="M220 165 L222 160 L224 165 L222 170Z" fill="rgba(45,236,41,0.3)">
-      <animate attributeName="opacity" values="0.1;0.5;0.1" dur="3s" begin="1s" repeatCount="indefinite" />
-    </path>
-  </svg>
-);
+      {/* Sparkle effects */}
+      <path d="M60 180 L62 175 L64 180 L62 185Z" fill="rgba(45,236,41,0.3)">
+        <animate attributeName="opacity" values="0.1;0.5;0.1" dur="2.5s" repeatCount="indefinite" />
+      </path>
+      <path d="M220 165 L222 160 L224 165 L222 170Z" fill="rgba(45,236,41,0.3)">
+        <animate attributeName="opacity" values="0.1;0.5;0.1" dur="3s" begin="1s" repeatCount="indefinite" />
+      </path>
+    </svg>
+  );
+}
 
 /* ─── practice tips illustration ─── */
 
-const PracticeTipsBanner: FC = () => (
-  <div
-    className="relative rounded-2xl overflow-hidden p-5 sm:p-6"
-    style={{ background: "linear-gradient(135deg, #f4fdf3 0%, #e3f5e6 100%)" }}
-  >
-    <div className="flex items-center gap-4 sm:gap-6">
-      {/* Mini illustration */}
-      <div className="shrink-0 hidden sm:block">
-        <svg viewBox="0 0 80 80" fill="none" className="w-16 h-16" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="40" cy="40" r="36" fill="rgba(45,236,41,0.1)" stroke="rgba(45,236,41,0.2)" strokeWidth="1" />
-          <circle cx="28" cy="34" r="10" fill="#2dec29" opacity="0.3" />
-          <circle cx="28" cy="34" r="6" fill="#2dec29" opacity="0.6" />
-          <text x="28" y="37" textAnchor="middle" fill="#112715" fontSize="7" fontWeight="bold">1</text>
-          <circle cx="52" cy="34" r="10" fill="#3b82f6" opacity="0.3" />
-          <circle cx="52" cy="34" r="6" fill="#3b82f6" opacity="0.6" />
-          <text x="52" y="37" textAnchor="middle" fill="white" fontSize="7" fontWeight="bold">2</text>
-          <path d="M34 46 Q40 54 46 46" stroke="rgba(45,236,41,0.4)" strokeWidth="2" fill="none" strokeLinecap="round" />
-          <circle cx="40" cy="58" r="4" fill="rgba(45,236,41,0.3)" />
-          <text x="40" y="60" textAnchor="middle" fill="#112715" fontSize="5" fontWeight="bold">AI</text>
-        </svg>
-      </div>
-      <div className="flex-1 min-w-0">
-        <h3 className="font-bold text-secondary text-sm mb-1">
-          Tips for a great session
-        </h3>
-        <div className="grid sm:grid-cols-3 gap-2 text-xs text-neutral-600">
-          <div className="flex items-start gap-1.5">
-            <span className="shrink-0 w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold mt-0.5" style={{ background: "#2dec29", color: "#112715" }}>1</span>
-            <span>Use the <strong>STAR method</strong> to structure your answers</span>
-          </div>
-          <div className="flex items-start gap-1.5">
-            <span className="shrink-0 w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold mt-0.5" style={{ background: "#2dec29", color: "#112715" }}>2</span>
-            <span>Give <strong>honest feedback</strong> — it helps both of you grow</span>
-          </div>
-          <div className="flex items-start gap-1.5">
-            <span className="shrink-0 w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold mt-0.5" style={{ background: "#2dec29", color: "#112715" }}>3</span>
-            <span>Take turns as <strong>interviewer &amp; interviewee</strong></span>
+function PracticeTipsBanner() {
+  return (
+    <div
+      className="relative rounded-2xl overflow-hidden p-5 sm:p-6"
+      style={{ background: "linear-gradient(135deg, #f4fdf3 0%, #e3f5e6 100%)" }}
+    >
+      <div className="flex items-center gap-4 sm:gap-6">
+        {/* Mini illustration */}
+        <div className="shrink-0 hidden sm:block">
+          <svg viewBox="0 0 80 80" fill="none" className="w-16 h-16" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="40" cy="40" r="36" fill="rgba(45,236,41,0.1)" stroke="rgba(45,236,41,0.2)" strokeWidth="1" />
+            <circle cx="28" cy="34" r="10" fill="#2dec29" opacity="0.3" />
+            <circle cx="28" cy="34" r="6" fill="#2dec29" opacity="0.6" />
+            <text x="28" y="37" textAnchor="middle" fill="#112715" fontSize="7" fontWeight="bold">1</text>
+            <circle cx="52" cy="34" r="10" fill="#3b82f6" opacity="0.3" />
+            <circle cx="52" cy="34" r="6" fill="#3b82f6" opacity="0.6" />
+            <text x="52" y="37" textAnchor="middle" fill="white" fontSize="7" fontWeight="bold">2</text>
+            <path d="M34 46 Q40 54 46 46" stroke="rgba(45,236,41,0.4)" strokeWidth="2" fill="none" strokeLinecap="round" />
+            <circle cx="40" cy="58" r="4" fill="rgba(45,236,41,0.3)" />
+            <text x="40" y="60" textAnchor="middle" fill="#112715" fontSize="5" fontWeight="bold">AI</text>
+          </svg>
+        </div>
+        <div className="flex-1 min-w-0">
+          <h3 className="font-bold text-secondary text-sm mb-1">
+            Tips for a great session
+          </h3>
+          <div className="grid sm:grid-cols-3 gap-2 text-xs text-neutral-600">
+            <div className="flex items-start gap-1.5">
+              <span className="shrink-0 w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold mt-0.5" style={{ background: "#2dec29", color: "#112715" }}>1</span>
+              <span>Use the <strong>STAR method</strong> to structure your answers</span>
+            </div>
+            <div className="flex items-start gap-1.5">
+              <span className="shrink-0 w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold mt-0.5" style={{ background: "#2dec29", color: "#112715" }}>2</span>
+              <span>Give <strong>honest feedback</strong> — it helps both of you grow</span>
+            </div>
+            <div className="flex items-start gap-1.5">
+              <span className="shrink-0 w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold mt-0.5" style={{ background: "#2dec29", color: "#112715" }}>3</span>
+              <span>Take turns as <strong>interviewer &amp; interviewee</strong></span>
+            </div>
           </div>
         </div>
       </div>
     </div>
-  </div>
-);
+  );
+}
 
 /* ─── loading skeleton ─── */
 
-const DetailSkeleton: FC = () => (
-  <div className="space-y-6 animate-pulse">
-    <div className="h-56 rounded-2xl" style={{ background: "#112715" }} />
-    <div className="grid lg:grid-cols-3 gap-6">
-      <div className="lg:col-span-2 space-y-4">
-        <div className="glass-card rounded-2xl p-6">
-          <div className="h-5 w-40 bg-neutral-100 rounded-lg mb-4" />
-          <div className="space-y-2">
-            <div className="h-3 w-full bg-neutral-100 rounded" />
-            <div className="h-3 w-3/4 bg-neutral-100 rounded" />
+function DetailSkeleton() {
+  return (
+    <div className="space-y-6 animate-pulse">
+      <div className="h-56 rounded-2xl" style={{ background: "#112715" }} />
+      <div className="grid lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-4">
+          <div className="glass-card rounded-2xl p-6">
+            <div className="h-5 w-40 bg-neutral-100 rounded-lg mb-4" />
+            <div className="space-y-2">
+              <div className="h-3 w-full bg-neutral-100 rounded" />
+              <div className="h-3 w-3/4 bg-neutral-100 rounded" />
+            </div>
+          </div>
+          <div className="glass-card rounded-2xl p-6">
+            <div className="h-5 w-36 bg-neutral-100 rounded-lg mb-4" />
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="flex items-center gap-3 py-3">
+                <div className="w-9 h-9 rounded-full bg-neutral-100" />
+                <div className="h-3 w-28 bg-neutral-100 rounded" />
+              </div>
+            ))}
           </div>
         </div>
-        <div className="glass-card rounded-2xl p-6">
-          <div className="h-5 w-36 bg-neutral-100 rounded-lg mb-4" />
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="flex items-center gap-3 py-3">
-              <div className="w-9 h-9 rounded-full bg-neutral-100" />
-              <div className="h-3 w-28 bg-neutral-100 rounded" />
-            </div>
-          ))}
+        <div className="space-y-4">
+          <div className="glass-card rounded-2xl p-6 h-32" />
+          <div className="glass-card rounded-2xl p-6 h-24" />
+          <div className="h-12 bg-neutral-100 rounded-xl" />
         </div>
       </div>
-      <div className="space-y-4">
-        <div className="glass-card rounded-2xl p-6 h-32" />
-        <div className="glass-card rounded-2xl p-6 h-24" />
-        <div className="h-12 bg-neutral-100 rounded-xl" />
-      </div>
     </div>
-  </div>
-);
+  );
+}
 
 /* ─── not found state ─── */
 
-const NotFoundState: FC = () => (
-  <div className="text-center py-20">
-    <div
-      className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4"
-      style={{ background: "#f4fdf3" }}
-    >
-      <Users className="w-8 h-8 text-neutral-300" />
+function NotFoundState() {
+  return (
+    <div className="text-center py-20">
+      <div
+        className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4"
+        style={{ background: "#f4fdf3" }}
+      >
+        <Users className="w-8 h-8 text-neutral-300" />
+      </div>
+      <h2 className="font-bold text-secondary text-xl mb-2">Session not found</h2>
+      <p className="text-neutral-500 text-sm mb-6">
+        This session may have ended or the link is no longer valid.
+      </p>
+      <Link
+        href="/app/peer-practice"
+        className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-bold text-sm transition-all duration-100 shadow-[4px_4px_0px_0px_#1A1A1A] hover:brightness-95 active:translate-y-1 active:shadow-[2px_2px_0px_0px_#1A1A1A]"
+        style={{ background: "#2dec29", color: "#112715" }}
+      >
+        Browse open sessions
+      </Link>
     </div>
-    <h2 className="font-bold text-secondary text-xl mb-2">Session not found</h2>
-    <p className="text-neutral-500 text-sm mb-6">
-      This session may have ended or the link is no longer valid.
-    </p>
-    <Link
-      href="/app/peer-practice"
-      className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-bold text-sm transition-all duration-100 shadow-[4px_4px_0px_0px_#1A1A1A] hover:brightness-95 active:translate-y-1 active:shadow-[2px_2px_0px_0px_#1A1A1A]"
-      style={{ background: "#2dec29", color: "#112715" }}
-    >
-      Browse open sessions
-    </Link>
-  </div>
-);
+  );
+}
 
 /* ─── main page ─── */
 

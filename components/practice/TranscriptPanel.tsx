@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useRef, useEffect } from "react";
+import { useRef, useEffect } from "react";
 import { MessageSquare } from "lucide-react";
 import type { Message } from "@/lib/practice-data";
 
@@ -12,12 +12,12 @@ interface TranscriptPanelProps {
   isVisible: boolean;
 }
 
-export const TranscriptPanel: FC<TranscriptPanelProps> = ({
+export function TranscriptPanel({
   messages,
   interimTranscript,
   isActivelyListening = false,
   isVisible,
-}) => {
+}: TranscriptPanelProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -80,4 +80,4 @@ export const TranscriptPanel: FC<TranscriptPanelProps> = ({
       </div>
     </div>
   );
-};
+}

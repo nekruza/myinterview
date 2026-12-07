@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useRef, useEffect } from "react";
+import { useRef, useEffect } from "react";
 import Image from "next/image";
 import { AudioWaveform } from "./AudioWaveform";
 import { Mic } from "lucide-react";
@@ -22,7 +22,7 @@ interface VideoAreaProps {
   interviewer: Interviewer;
 }
 
-export const VideoArea: FC<VideoAreaProps> = ({
+export function VideoArea({
   webcamStream,
   isAISpeaking,
   isUserSpeaking,
@@ -31,7 +31,7 @@ export const VideoArea: FC<VideoAreaProps> = ({
   avatarUrl,
   caption,
   interviewer: persona,
-}) => {
+}: VideoAreaProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const idleVideoRef = useRef<HTMLVideoElement>(null);
   const speakingVideoRef = useRef<HTMLVideoElement>(null);
@@ -227,4 +227,4 @@ export const VideoArea: FC<VideoAreaProps> = ({
       )}
     </div>
   );
-};
+}

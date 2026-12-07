@@ -1,6 +1,4 @@
-import { FC } from "react";
-
-export const HowItWorks: FC = () => {
+export function HowItWorks() {
   const steps = [
     {
       number: "1",
@@ -86,4 +84,4 @@ export const HowItWorks: FC = () => {
       </div>
     </section>
   );
-};
+}

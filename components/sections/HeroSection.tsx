@@ -1,11 +1,10 @@
 "use client";
 
-import { FC } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "../ui";
 import { track } from "@/lib/mixpanel";
 
-export const HeroSection: FC = () => {
+export function HeroSection() {
   const router = useRouter();
 
   return (
@@ -93,4 +92,4 @@ export const HeroSection: FC = () => {
       </div>
     </section>
   );
-};
+}

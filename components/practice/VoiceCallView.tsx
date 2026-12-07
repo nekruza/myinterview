@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { Mic, MicOff, AlertTriangle } from "lucide-react";
 import { useTimer } from "@/lib/hooks/useTimer";
@@ -46,7 +46,7 @@ type ConversationState =
   | "paused"
   | "ending";
 
-export const VoiceCallView: FC<VoiceCallViewProps> = ({
+export function VoiceCallView({
   selectedCategory,
   selectedQuestion,
   level,
@@ -58,7 +58,7 @@ export const VoiceCallView: FC<VoiceCallViewProps> = ({
   interviewerId,
   onComplete,
   onReset,
-}) => {
+}: VoiceCallViewProps) {
   const interviewer = getInterviewerById(interviewerId);
   const [messages, setMessages] = useState<Message[]>([]);
   const [convState, setConvState] = useState<ConversationState>("initializing");
@@ -922,4 +922,4 @@ export const VoiceCallView: FC<VoiceCallViewProps> = ({
       )}
     </div>
   );
-};
+}

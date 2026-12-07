@@ -1,6 +1,5 @@
 "use client";
 
-import { FC } from "react";
 import Link from "next/link";
 import { track } from "@/lib/mixpanel";
 import { Sparkles, ChevronRight, CornerDownLeft } from "lucide-react";
@@ -35,7 +34,7 @@ const FEATURE_PILLS = [
   },
 ];
 
-export const FeaturesSection: FC = () => {
+export function FeaturesSection() {
   return (
     <section
       id="features"
@@ -257,4 +256,4 @@ export const FeaturesSection: FC = () => {
       </div>
     </section>
   );
-};
+}

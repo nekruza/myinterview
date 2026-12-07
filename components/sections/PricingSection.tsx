@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { track } from "@/lib/mixpanel";
 import { SESSION_PACKS } from "@/lib/session-limits";
@@ -16,21 +16,23 @@ const PACK_50_FEATURES = [
   { text: "Save 42% vs starter pack" },
 ];
 
-const Check: FC<{ bright?: boolean }> = ({ bright }) => (
-  <svg
-    className="w-4 h-4 flex-shrink-0 mt-0.5"
-    fill="none"
-    stroke={bright ? "#2dec29" : "rgba(45,236,41,0.45)"}
-    strokeWidth="2.5"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    viewBox="0 0 24 24"
-  >
-    <path d="M20 6L9 17l-5-5" />
-  </svg>
-);
+function Check({ bright }: { bright?: boolean }) {
+  return (
+    <svg
+      className="w-4 h-4 flex-shrink-0 mt-0.5"
+      fill="none"
+      stroke={bright ? "#2dec29" : "rgba(45,236,41,0.45)"}
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      viewBox="0 0 24 24"
+    >
+      <path d="M20 6L9 17l-5-5" />
+    </svg>
+  );
+}
 
-export const PricingSection: FC = () => {
+export function PricingSection() {
   const router = useRouter();
   const [selectedPack, setSelectedPack] = useState<PackSize>(20);
   const [buyLoading, setBuyLoading] = useState(false);
@@ -325,4 +327,4 @@ export const PricingSection: FC = () => {
       </div>
     </section>
   );
-};
+}

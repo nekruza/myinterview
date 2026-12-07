@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useState } from "react";
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -22,7 +22,7 @@ const VALUE_PROPS = [
   { icon: "🤖", label: "AI mock interview practice" },
 ];
 
-export const WaitlistModal: FC<WaitlistModalProps> = ({ open, onClose }) => {
+export function WaitlistModal({ open, onClose }: WaitlistModalProps) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -241,4 +241,4 @@ export const WaitlistModal: FC<WaitlistModalProps> = ({ open, onClose }) => {
       </DialogContent>
     </Dialog>
   );
-};
+}

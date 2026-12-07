@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useState } from "react";
+import { useState } from "react";
 import { Code2, Server } from "lucide-react";
 import { ApplySheet, JobRole } from "@/components/sections/ApplySheet";
 import { track } from "@/lib/mixpanel";
@@ -28,7 +28,7 @@ const VOLUNTEER_ROLE: JobRole = {
   },
 };
 
-export const JoinTeamSection: FC = () => {
+export function JoinTeamSection() {
   const [sheetOpen, setSheetOpen] = useState(false);
 
   function handleApplyClick() {
@@ -143,4 +143,4 @@ export const JoinTeamSection: FC = () => {
       />
     </section>
   );
-};
+}
