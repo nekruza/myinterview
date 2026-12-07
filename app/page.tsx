@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
 import { SmoothScroll } from "@/components/SmoothScroll";
-import { LandingPageWrapper } from "@/components/LandingPageWrapper";
 import {
   CareerServiceHero,
   CareerSolutionSection,
@@ -42,18 +41,16 @@ export default function Home() {
       <HomepageFAQSchema />
       <SmoothScroll />
       <ScrollRevealInit />
-      <LandingPageWrapper>
-        <Navigation />
-        <main id="main-content" className="bg-white text-neutral-900 font-sans antialiased mx-auto">
-          <CareerServiceHero />
-          <VideoSection />
-          <FeaturesSection />
-          <PricingSection />
-          {/* <CareerSolutionSection /> */}
-          <FAQSection />
-        </main>
-        <Footer />
-      </LandingPageWrapper>
+      <Navigation />
+      <main id="main-content" className="bg-white text-neutral-900 font-sans antialiased mx-auto">
+        <CareerServiceHero />
+        <VideoSection />
+        <FeaturesSection />
+        <PricingSection />
+        {/* <CareerSolutionSection /> */}
+        <FAQSection />
+      </main>
+      <Footer />
     </>
   );
 }

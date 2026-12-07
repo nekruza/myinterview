@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Sora } from "next/font/google";
 import "./globals.css";
-import { ComingSoonProvider } from "@/components/ComingSoonProvider";
 import { MixpanelInit } from "@/components/MixpanelInit";
 import { Analytics } from "@vercel/analytics/next"
 import { GoogleAnalytics } from "@next/third-parties/google"
@@ -116,7 +115,7 @@ export default function RootLayout({
         <GoogleAnalytics gaId="AW-18065580102" />
         <MixpanelInit />
         <Analytics />
-        <ComingSoonProvider>{children}</ComingSoonProvider>
+        {children}
       </body>
     </html>
   );
