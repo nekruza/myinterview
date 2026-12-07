@@ -1,3 +1,7 @@
+// Types only (no runtime effect): adds toHaveAttribute, toBeDisabled, etc. to
+// `expect` for jsdom tests. The matchers themselves are registered below.
+/// <reference types="@testing-library/jest-dom" />
+
 // Runs before every test file, in both the `node` and `jsdom` environments.
 
 // jest-dom's DOM matchers are only meaningful under jsdom. Registering them in
