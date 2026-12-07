@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
@@ -109,11 +109,7 @@ function timelineLabel(value: string) {
   return TIMELINE_OPTIONS.find((t) => t.value === value)?.label ?? value;
 }
 
-interface SettingsProps {
-  searchParams?: Record<string, string>;
-}
-
-const SettingsPage: FC<SettingsProps> = () => {
+function SettingsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const supabase = createClient();
@@ -1003,6 +999,6 @@ const SettingsPage: FC<SettingsProps> = () => {
       </div>
     </div>
   );
-};
+}
 
 export default SettingsPage;
