@@ -27,13 +27,9 @@ export function AudioWaveform({
   );
 
   useEffect(() => {
-    if (variant !== "ai") return;
-
-    if (!isActive) {
-      setAiBars(Array.from({ length: barCount }, () => 4));
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      return;
-    }
+    // Animate only while active. Going inactive runs the cleanup below, which
+    // stops the loop; the flat bars are then derived during render, not set here.
+    if (variant !== "ai" || !isActive) return;
 
     // Each bar has its own speed so they feel independent
     const speeds = Array.from(
@@ -65,7 +61,9 @@ export function AudioWaveform({
           const val = analyserData[i * step] ?? 0;
           return isActive ? Math.max(4, (val / 255) * 32) : 4;
         })
-      : aiBars;
+      : isActive
+        ? aiBars
+        : Array.from({ length: barCount }, () => 4);
 
   return (
     <div className={`flex items-center justify-center gap-[3px] ${className}`}>
