@@ -854,8 +854,9 @@ export const VoiceCallView: FC<VoiceCallViewProps> = ({
               onStop={handleStop}
               onToggleNotes={() => setShowNotes((v) => !v)}
               notesOpen={showNotes}
-              onInterrupt={useRealtime ? handleInterrupt : undefined}
-              isAISpeaking={convState === "ai_speaking"}
+              onInterrupt={
+                useRealtime && convState === "ai_speaking" ? handleInterrupt : undefined
+              }
             />
           </div>
         </div>

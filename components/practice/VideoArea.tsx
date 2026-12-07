@@ -4,7 +4,7 @@ import { FC, useRef, useEffect } from "react";
 import Image from "next/image";
 import { AudioWaveform } from "./AudioWaveform";
 import { Mic } from "lucide-react";
-import { getInterviewerById, type Interviewer } from "@/lib/interviewers";
+import type { Interviewer } from "@/lib/interviewers";
 
 interface CaptionData {
   text: string;
@@ -19,8 +19,7 @@ interface VideoAreaProps {
   userName?: string;
   avatarUrl?: string | null;
   caption?: CaptionData | null;
-  interviewer?: Interviewer;
-  interviewerId?: string;
+  interviewer: Interviewer;
 }
 
 export const VideoArea: FC<VideoAreaProps> = ({
@@ -31,10 +30,8 @@ export const VideoArea: FC<VideoAreaProps> = ({
   userName = "You",
   avatarUrl,
   caption,
-  interviewer,
-  interviewerId,
+  interviewer: persona,
 }) => {
-  const persona = interviewer ?? getInterviewerById(interviewerId);
   const videoRef = useRef<HTMLVideoElement>(null);
   const idleVideoRef = useRef<HTMLVideoElement>(null);
   const speakingVideoRef = useRef<HTMLVideoElement>(null);

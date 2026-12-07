@@ -21,8 +21,8 @@ interface ControlBarProps {
   onStop: () => void;
   onToggleNotes: () => void;
   notesOpen: boolean;
+  /** The Interrupt button shows only when this is passed: pass it only while the AI can be interrupted. */
   onInterrupt?: () => void;
-  isAISpeaking?: boolean;
 }
 
 interface ControlButtonProps {
@@ -73,7 +73,6 @@ export const ControlBar: FC<ControlBarProps> = ({
   onToggleNotes,
   notesOpen,
   onInterrupt,
-  isAISpeaking,
 }) => (
   <div className="flex items-center justify-center gap-2 md:gap-3 px-4 md:px-6 py-2 md:py-3 rounded-2xl bg-black/40 backdrop-blur-xl border border-white/10">
     <ControlButton
@@ -111,7 +110,7 @@ export const ControlBar: FC<ControlBarProps> = ({
       onClick={onToggleCamera}
       active={cameraOn}
     />
-    {isAISpeaking && onInterrupt && (
+    {onInterrupt && (
       <ControlButton
         icon={<StopCircle className="w-4 h-4 md:w-5 md:h-5 text-white" />}
         label="Interrupt"
