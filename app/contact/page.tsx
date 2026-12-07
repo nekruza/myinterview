@@ -78,7 +78,7 @@ export default function ContactPage() {
   const [sending, setSending] = useState(false);
   const [topic, setTopic] = useState(topics[0]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.target as HTMLFormElement;
     const name = (form.elements.namedItem("contact-name") as HTMLInputElement).value;

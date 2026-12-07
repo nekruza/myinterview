@@ -42,7 +42,7 @@ export const WaitlistModal: FC<WaitlistModalProps> = ({ open, onClose }) => {
     }
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
     setError(null);

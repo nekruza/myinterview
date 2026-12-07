@@ -98,7 +98,7 @@ export function ResumeUpload({
     if (inputRef.current) inputRef.current.value = "";
   }
 
-  function handleDrop(e: React.DragEvent) {
+  function handleDrop(e: React.DragEvent<HTMLLabelElement>) {
     e.preventDefault();
     setDragOver(false);
     const file = e.dataTransfer.files[0];
