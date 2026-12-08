@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
 import { AppSidebar } from "../AppSidebar";
@@ -14,7 +14,9 @@ jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), refresh: jest.fn() }),
 }));
 
-jest.mock("@/lib/supabase/client", () => ({ createClient: jest.fn() }));
+jest.mock("@/lib/supabase/client", () => ({
+  createClient: () => ({ from: () => ({ insert: jest.fn().mockResolvedValue({ error: null }) }) }),
+}));
 
 const SERVER_AVATAR = "https://cdn.example.com/server.png";
 const UPLOADED_AVATAR = "https://cdn.example.com/uploaded.png";
@@ -95,5 +97,19 @@ describe("AppSidebar credit badge", () => {
     renderSidebar();
 
     expect(screen.getAllByText("3").length).toBeGreaterThan(0);
+  });
+});
+
+describe("AppSidebar feedback", () => {
+  it("opens a blank form every time, without the last draft", () => {
+    renderSidebar();
+    const [openFeedback] = screen.getAllByRole("button", { name: /feedback/i });
+
+    fireEvent.click(openFeedback);
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "half-written" } });
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(openFeedback);
+
+    expect((screen.getByLabelText("Message") as HTMLTextAreaElement).value).toBe("");
   });
 });

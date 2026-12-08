@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import {
-  CheckCircle,
   CheckCircle2,
   Sparkles,
   Brain,
@@ -12,7 +11,6 @@ import {
   FileText,
   Zap,
   MessageSquare,
-  Star,
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
@@ -21,6 +19,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/lib/queries/keys";
 import { useCredits } from "@/lib/queries/credits";
 import { useSessionUser } from "@/lib/session-user";
+import { FeedbackDialog } from "@/components/FeedbackDialog";
 import { VoiceCallView } from "@/components/practice/VoiceCallView";
 import { LEVELS } from "@/lib/practice-data";
 import type { Phase, Message } from "@/lib/practice-data";
@@ -71,13 +70,8 @@ export default function PracticePage() {
   const [feedbackData, setFeedbackData] = useState<DetailedFeedback | null>(null);
   const [feedbackLoading, setFeedbackLoading] = useState(false);
 
-  // User feedback dialog
+  // The dialog owns its form; the page only knows whether it is open.
   const [showFeedbackDialog, setShowFeedbackDialog] = useState(false);
-  const [feedbackRating, setFeedbackRating] = useState(0);
-  const [feedbackCategory, setFeedbackCategory] = useState<"bug" | "suggestion" | "other">("suggestion");
-  const [feedbackMessage, setFeedbackMessage] = useState("");
-  const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
-  const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
 
   // Shared with the sidebar and dashboard; errors fall through to the server
   // check in startSession, so a failed read never blocks a session.
@@ -146,30 +140,6 @@ export default function PracticePage() {
   const sessionCredits = usage?.remaining ?? 0;
   const isAnon = usage?.kind === "anon";
 
-
-  const submitUserFeedback = async () => {
-    if (!feedbackMessage.trim() && feedbackRating === 0) return;
-    setFeedbackSubmitting(true);
-    try {
-      await supabase.from("user_feedback").insert({
-        user_id: sessionUser?.id ?? null,
-        session_id: sessionId ?? null,
-        rating: feedbackRating || null,
-        message: feedbackMessage.trim() || null,
-        category: feedbackCategory,
-      });
-      track("User Feedback Submitted", {
-        rating: feedbackRating || null,
-        category: feedbackCategory,
-        has_message: feedbackMessage.trim().length > 0,
-      });
-      setFeedbackSubmitted(true);
-    } catch {
-      toast.error("Could not submit feedback. Please try again.");
-    } finally {
-      setFeedbackSubmitting(false);
-    }
-  };
 
   const getJobContext = () => {
     if (jobContextMode === "paste" && jobDescription.trim()) return { mode: "paste" as const, value: jobDescription.trim() };
@@ -1205,7 +1175,7 @@ export default function PracticePage() {
           View Progress
         </Link>
         <button
-          onClick={() => { setShowFeedbackDialog(true); setFeedbackSubmitted(false); }}
+          onClick={() => setShowFeedbackDialog(true)}
           className="px-6 py-2.5 rounded-2xl font-semibold text-sm border border-neutral-200 text-secondary hover:bg-neutral-50 transition flex items-center gap-2"
         >
           <MessageSquare className="w-4 h-4" />
@@ -1213,95 +1183,19 @@ export default function PracticePage() {
         </button>
       </div>
 
-      {/* Feedback Dialog */}
       {showFeedbackDialog && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: "rgba(0,0,0,0.4)" }}
-          onClick={(e) => { if (e.target === e.currentTarget) setShowFeedbackDialog(false); }}
-        >
-          <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl">
-            {feedbackSubmitted ? (
-              <div className="text-center py-6 space-y-3">
-                <div className="w-12 h-12 rounded-xl flex items-center justify-center mx-auto" style={{ background: "#f4fdf3" }}>
-                  <CheckCircle className="w-6 h-6" style={{ color: "#2dec29" }} />
-                </div>
-                <p className="font-bold text-secondary text-lg">Thanks for your feedback!</p>
-                <p className="text-sm text-neutral-500">We read every submission and use it to improve.</p>
-                <button
-                  onClick={() => setShowFeedbackDialog(false)}
-                  className="mt-2 px-5 py-2 rounded-xl text-sm font-semibold border border-neutral-200 text-secondary hover:bg-neutral-50 transition"
-                >
-                  Close
-                </button>
-              </div>
-            ) : (
-              <>
-                <div className="flex items-center justify-between mb-5">
-                  <h2 className="text-base font-bold text-secondary">Share your feedback</h2>
-                  <button onClick={() => setShowFeedbackDialog(false)} className="text-neutral-400 hover:text-neutral-600 transition text-xl leading-none">&times;</button>
-                </div>
-
-                {/* Rating */}
-                <div className="mb-4">
-                  <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wide mb-2">How was your session?</p>
-                  <div className="flex gap-2">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button key={star} onClick={() => setFeedbackRating(star)}>
-                        <Star
-                          className="w-7 h-7 transition"
-                          style={{ color: star <= feedbackRating ? "#f59e0b" : "#e5e7eb", fill: star <= feedbackRating ? "#f59e0b" : "none" }}
-                        />
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Category */}
-                <div className="mb-4">
-                  <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wide mb-2">Type</p>
-                  <div className="flex gap-2">
-                    {(["suggestion", "bug", "other"] as const).map((c) => (
-                      <button
-                        key={c}
-                        onClick={() => setFeedbackCategory(c)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-medium border transition capitalize"
-                        style={{
-                          borderColor: feedbackCategory === c ? "#2dec29" : "transparent",
-                          background: feedbackCategory === c ? "#f4fdf3" : "#f9fafb",
-                          color: feedbackCategory === c ? "#112715" : "#6b7280",
-                        }}
-                      >
-                        {c}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Message */}
-                <div className="mb-5">
-                  <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wide mb-2">Message</p>
-                  <textarea
-                    value={feedbackMessage}
-                    onChange={(e) => setFeedbackMessage(e.target.value)}
-                    placeholder="Tell us what you think, what's broken, or what you'd love to see..."
-                    rows={4}
-                    className="w-full px-4 py-3 rounded-xl border border-neutral-200 text-sm text-secondary placeholder:text-neutral-300 focus:outline-none focus:border-[#2dec29] focus:ring-1 focus:ring-[#2dec29] transition resize-none"
-                  />
-                </div>
-
-                <button
-                  onClick={submitUserFeedback}
-                  disabled={feedbackSubmitting || (!feedbackMessage.trim() && feedbackRating === 0)}
-                  className="w-full py-2.5 rounded-xl font-bold text-sm transition disabled:opacity-40"
-                  style={{ background: "#2dec29", color: "#112715" }}
-                >
-                  {feedbackSubmitting ? "Submitting..." : "Submit Feedback"}
-                </button>
-              </>
-            )}
-          </div>
-        </div>
+        <FeedbackDialog
+          sessionId={sessionId}
+          ratingLabel="How was your session?"
+          onClose={() => setShowFeedbackDialog(false)}
+          onSubmitted={(feedback) =>
+            track("User Feedback Submitted", {
+              rating: feedback.rating,
+              category: feedback.category,
+              has_message: feedback.hasMessage,
+            })
+          }
+        />
       )}
 
     </div>
