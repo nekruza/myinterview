@@ -23,7 +23,11 @@ import {
   Calendar,
 } from "lucide-react";
 import { ResumeUpload } from "@/components/ResumeUpload";
-import { useSettingsProfile, type SettingsProfile } from "@/lib/queries/profile";
+import {
+  invalidateProfileQueries,
+  useSettingsProfile,
+  type SettingsProfile,
+} from "@/lib/queries/profile";
 import { useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/lib/queries/keys";
 import { fetchCredits, useCredits } from "@/lib/queries/credits";
@@ -232,10 +236,7 @@ function SettingsPage() {
     queryClient.setQueryData<SettingsProfile | null>(QUERY_KEYS.settingsProfile, (prev) =>
       prev ? { ...prev, avatar_url: url } : prev
     );
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.settingsProfile }),
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile }),
-    ]);
+    await invalidateProfileQueries(queryClient);
   }
 
   async function handleAvatarUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -355,10 +356,7 @@ function SettingsPage() {
 
       // Wait for the refetch so the saved values are on screen before the
       // edits are dropped; otherwise the old values would flash back.
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.settingsProfile }),
-        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile }),
-      ]);
+      await invalidateProfileQueries(queryClient);
       dispatchEdit({ type: "saved" });
       toast.success("Settings saved");
       setEditingProfile(false);
@@ -627,11 +625,11 @@ function SettingsPage() {
               <ResumeUpload
                 initialFileName={resumeName}
                 onUploadSuccess={(text) => {
-                  queryClient.invalidateQueries({ queryKey: QUERY_KEYS.settingsProfile });
+                  invalidateProfileQueries(queryClient);
                   toast.success(text ? "Resume uploaded — AI will personalise your sessions!" : "Resume saved (text extraction limited).");
                 }}
                 onDeleteSuccess={() => {
-                  queryClient.invalidateQueries({ queryKey: QUERY_KEYS.settingsProfile });
+                  invalidateProfileQueries(queryClient);
                   toast.success("Resume removed.");
                 }}
               />

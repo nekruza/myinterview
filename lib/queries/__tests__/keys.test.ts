@@ -8,6 +8,7 @@ describe("QUERY_KEYS", () => {
       "notifications",
       "peerSession",
       "peerSessions",
+      "practiceProfile",
       "profile",
       "settingsProfile",
       "subscription",
@@ -22,6 +23,7 @@ describe("QUERY_KEYS", () => {
     ["peerSessions", ["peer-sessions"]],
     ["subscription", ["subscription"]],
     ["credits", ["credits"]],
+    ["practiceProfile", ["practice-profile"]],
   ] as const)("uses a stable array key for %s", (name, expected) => {
     expect(QUERY_KEYS[name]).toEqual(expected);
   });

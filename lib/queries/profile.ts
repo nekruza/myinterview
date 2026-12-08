@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import { QUERY_KEYS } from "./keys";
 import { useSessionUser } from "@/lib/session-user";
@@ -61,4 +61,49 @@ export function useSettingsProfile() {
     queryKey: QUERY_KEYS.settingsProfile,
     queryFn: () => fetchSettingsProfile(userId),
   });
+}
+
+// ── Practice profile (what the practice setup screen needs) ──────────────────
+
+export interface PracticeProfile {
+  resume_url: string | null;
+  resume_text: string | null;
+  experience_level: string | null;
+  interview_style: string | null;
+  target_role: string | null;
+}
+
+async function fetchPracticeProfile(userId: string | null): Promise<PracticeProfile | null> {
+  // Anonymous visitors can practise too; they simply have no saved profile.
+  if (!userId) return null;
+  const { data, error } = await createClient()
+    .from("profiles")
+    .select("resume_url, resume_text, experience_level, interview_style, target_role")
+    .eq("id", userId)
+    .single();
+  if (error) throw Object.assign(new Error(error.message), { code: error.code });
+  return data ?? null;
+}
+
+export function usePracticeProfile() {
+  const userId = useSessionUser()?.id ?? null;
+  return useQuery({
+    queryKey: QUERY_KEYS.practiceProfile,
+    queryFn: () => fetchPracticeProfile(userId),
+  });
+}
+
+// ── Invalidation ─────────────────────────────────────────────────────────────
+
+/**
+ * The profile row is cached under three keys, one per screen that reads it.
+ * Anything that writes to the row refreshes all three, so no screen keeps an
+ * old copy (e.g. a resume uploaded in settings shows up on the practice page).
+ */
+export function invalidateProfileQueries(queryClient: QueryClient) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile }),
+    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.settingsProfile }),
+    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.practiceProfile }),
+  ]);
 }

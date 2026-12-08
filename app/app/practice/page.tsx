@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useReducer } from "react";
 import { toast } from "sonner";
 import {
   CheckCircle2,
@@ -18,57 +18,44 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/lib/queries/keys";
 import { useCredits } from "@/lib/queries/credits";
-import { useSessionUser } from "@/lib/session-user";
+import { invalidateProfileQueries, usePracticeProfile } from "@/lib/queries/profile";
 import { FeedbackDialog } from "@/components/FeedbackDialog";
 import { VoiceCallView } from "@/components/practice/VoiceCallView";
 import { LEVELS } from "@/lib/practice-data";
-import type { Phase, Message } from "@/lib/practice-data";
-import { createClient } from "@/lib/supabase/client";
+import type { Message } from "@/lib/practice-data";
 import { UpgradeModal } from "@/components/UpgradeModal";
 import { ResumeUpload } from "@/components/ResumeUpload";
 import { track } from "@/lib/mixpanel";
 import {
   INTERVIEWERS,
   getDefaultInterviewerForSpecialty,
-  getInterviewerById,
   type InterviewerSpecialty,
 } from "@/lib/interviewers";
+import {
+  INITIAL_SESSION_FLOW,
+  levelFromProfile,
+  resolveInterviewer,
+  sessionFlowReducer,
+  type DetailedFeedback,
+} from "./practice-state";
 
-type InterviewType = "technical" | "behavioural" | "case";
 type JobContextMode = "paste" | "general";
-
-interface DetailedFeedback {
-  company: string;
-  role: string;
-  interviewType: string;
-  verdict: string;
-  score: number;
-  summary: string;
-  categories: Array<{ name: string; score: number; comment: string }>;
-  strengths: string[];
-  improvements: string[];
-  tips: string[];
-  questions: Array<{ question: string; score: number; answer: string; feedback: string }>;
-}
 
 // ─── Main ────────────────────────────────────────────────────────────────────
 
 export default function PracticePage() {
   const queryClient = useQueryClient();
-  const [phase, setPhase] = useState<Phase>("setup");
-  const [interviewType, setInterviewType] = useState<InterviewType>("case");
-  const [interviewerId, setInterviewerId] = useState<string>(
-    getDefaultInterviewerForSpecialty("case").id
-  );
   const [jobContextMode, setJobContextMode] = useState<JobContextMode>("paste");
   const [jobDescription, setJobDescription] = useState("");
-  const [role, setRole] = useState("");
-  const [level, setLevel] = useState("mid");
-  const [sessionId, setSessionId] = useState<string | null>(null);
-  const [sessionDuration, setSessionDuration] = useState<string>("00:00");
-  const [sessionQuestionCount, setSessionQuestionCount] = useState(0);
-  const [feedbackData, setFeedbackData] = useState<DetailedFeedback | null>(null);
-  const [feedbackLoading, setFeedbackLoading] = useState(false);
+
+  // ── Session lifecycle (setup → chat → complete), one reducer ──
+  const [flow, dispatchFlow] = useReducer(sessionFlowReducer, INITIAL_SESSION_FLOW);
+  const phase = flow.phase;
+  const sessionId = flow.phase === "setup" ? null : flow.sessionId;
+  const sessionDuration = flow.phase === "complete" ? flow.duration : "00:00";
+  const sessionQuestionCount = flow.phase === "complete" ? flow.questionCount : 0;
+  const feedbackData = flow.phase === "complete" ? flow.feedback : null;
+  const feedbackLoading = flow.phase === "complete" && flow.feedbackLoading;
 
   // The dialog owns its form; the page only knows whether it is open.
   const [showFeedbackDialog, setShowFeedbackDialog] = useState(false);
@@ -80,62 +67,31 @@ export default function PracticePage() {
   const router = useRouter();
   const SIGNUP_HREF = "/signup?next=/app/practice";
 
-  // Resume
-  const [hasResume, setHasResume] = useState<boolean | null>(null);
-  const [resumeText, setResumeText] = useState<string | null>(null);
-
-  const supabase = createClient();
-  const sessionUser = useSessionUser();
+  // ── Setup choices ──
+  // Saved profile values are only defaults. Each choice below is the user's
+  // own pick when they have made one, otherwise it is worked out from the
+  // profile and the ?interviewer= link on every render — never copied into
+  // state, so a profile that loads late cannot overwrite a pick.
+  const { data: practiceProfile, isPending: profilePending } = usePracticeProfile();
   const searchParams = useSearchParams();
+  const [chosenInterviewerId, setChosenInterviewerId] = useState<string | null>(null);
+  const [chosenLevel, setChosenLevel] = useState<string | null>(null);
+  const [chosenRole, setChosenRole] = useState<string | null>(null);
 
-  useEffect(() => {
-    // Pre-select interviewer from ?interviewer= query param (set by dashboard avatar cards)
-    const interviewerParam = searchParams?.get("interviewer");
-    if (interviewerParam) {
-      const matched = getInterviewerById(interviewerParam);
-      // getInterviewerById falls back to default if not found — only apply if it's a real match
-      if (matched.id === interviewerParam) {
-        setInterviewerId(matched.id);
-        setInterviewType(matched.specialty);
-      }
-    }
+  const interviewer = resolveInterviewer({
+    chosenId: chosenInterviewerId,
+    linkedId: searchParams?.get("interviewer") ?? null,
+    savedStyle: practiceProfile?.interview_style,
+  });
+  const interviewerId = interviewer.id;
+  // Each interviewer covers exactly one interview type.
+  const interviewType = interviewer.specialty;
+  const level = chosenLevel ?? levelFromProfile(practiceProfile?.experience_level);
+  const role = chosenRole ?? practiceProfile?.target_role ?? "";
 
-    async function checkProfile() {
-      const user = sessionUser;
-      if (!user) {
-        setHasResume(false);
-        return;
-      }
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("resume_url, resume_text, experience_level, interview_style, target_role")
-        .eq("id", user.id)
-        .single();
-
-      setHasResume(!!profile?.resume_url);
-      setResumeText(profile?.resume_text ?? null);
-
-      if (profile?.experience_level) {
-        setLevel(profile.experience_level === "student" ? "junior" : profile.experience_level);
-      }
-      if (profile?.target_role) {
-        setRole(profile.target_role);
-      }
-      // Only apply saved interview_style if no ?interviewer param was provided
-      if (!interviewerParam && profile?.interview_style) {
-        let nextType: InterviewType | null = null;
-        if (profile.interview_style === "technical") nextType = "technical";
-        else if (profile.interview_style === "behavioral") nextType = "behavioural";
-        else if (profile.interview_style === "case") nextType = "case";
-        if (nextType) {
-          setInterviewType(nextType);
-          setInterviewerId(getDefaultInterviewerForSpecialty(nextType).id);
-        }
-      }
-    }
-    checkProfile();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Resume (null while the profile is still loading)
+  const hasResume = profilePending ? null : !!practiceProfile?.resume_url;
+  const resumeText = practiceProfile?.resume_text ?? null;
 
   const sessionCredits = usage?.remaining ?? 0;
   const isAnon = usage?.kind === "anon";
@@ -193,8 +149,7 @@ export default function PracticePage() {
         return;
       }
       if (!res.ok) throw new Error(data.error);
-      setSessionId(data.sessionId);
-      setPhase("chat");
+      dispatchFlow({ type: "started", sessionId: data.sessionId });
       // The server just spent a credit: refresh the one shared balance (sidebar,
       // dashboard, settings and this page all read it) and the session list.
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.credits });
@@ -220,10 +175,8 @@ export default function PracticePage() {
 
     const questionCount = msgs.filter((m) => m.role === "assistant").length;
 
-    // Show complete screen immediately
-    setSessionDuration(duration);
-    setSessionQuestionCount(questionCount);
-    setPhase("complete");
+    // Show complete screen immediately; the feedback fills in once graded.
+    dispatchFlow({ type: "completed", duration, questionCount });
 
     track("Session Completed", {
       interview_type: interviewType,
@@ -236,7 +189,7 @@ export default function PracticePage() {
     });
 
     // Fetch AI feedback in background
-    setFeedbackLoading(true);
+    let graded = false;
     try {
       const res = await fetch("/api/ai/feedback", {
         method: "POST",
@@ -251,7 +204,8 @@ export default function PracticePage() {
         }),
       });
       const data: DetailedFeedback = await res.json();
-      setFeedbackData(data);
+      graded = true;
+      dispatchFlow({ type: "feedbackReceived", sessionId, feedback: data });
 
       const categories = data.categories ?? [];
       track("AI Feedback Received", {
@@ -278,6 +232,8 @@ export default function PracticePage() {
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.dashboard });
       toast.success("Session saved!");
     } catch {
+      // Keep feedback that already arrived if only saving it failed.
+      if (!graded) dispatchFlow({ type: "feedbackFailed", sessionId });
       track("AI Feedback Failed", { interview_type: interviewType });
       await fetch("/api/sessions", {
         method: "PATCH",
@@ -291,8 +247,6 @@ export default function PracticePage() {
       });
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.dashboard });
       toast.success("Session saved!");
-    } finally {
-      setFeedbackLoading(false);
     }
   };
 
@@ -353,12 +307,13 @@ export default function PracticePage() {
                   return (
                     <button
                       key={value}
-                      onClick={() => {
-                        setInterviewType(value);
-                        setInterviewerId(
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setChosenInterviewerId(
                           getDefaultInterviewerForSpecialty(value as InterviewerSpecialty).id
-                        );
-                      }}
+                        )
+                      }
                       className="flex items-center gap-3 p-4 rounded-xl transition-all duration-150 text-left"
                       style={{
                         border: active ? "1.5px solid #2dec29" : "1.5px solid transparent",
@@ -405,10 +360,9 @@ export default function PracticePage() {
                   return (
                     <button
                       key={p.id}
-                      onClick={() => {
-                        setInterviewerId(p.id);
-                        setInterviewType(p.specialty);
-                      }}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setChosenInterviewerId(p.id)}
                       className="relative rounded-xl overflow-hidden transition-all duration-150 text-left"
                       style={{
                         border: active ? `1.5px solid ${p.accent}` : "1.5px solid transparent",
@@ -470,7 +424,7 @@ export default function PracticePage() {
               <input
                 type="text"
                 value={role}
-                onChange={(e) => setRole(e.target.value)}
+                onChange={(e) => setChosenRole(e.target.value)}
                 placeholder="e.g. Software Engineer, Product Manager, Consultant..."
                 className="w-full px-4 py-2.5 rounded-xl border border-neutral-200 text-sm text-secondary placeholder:text-neutral-300 bg-neutral-50 focus:outline-none focus:border-[#2dec29] focus:ring-1 focus:ring-[#2dec29] transition"
               />
@@ -562,8 +516,8 @@ export default function PracticePage() {
                 {hasResume !== null && (
                   <ResumeUpload
                     initialFileName={hasResume ? "resume on file" : null}
-                    onUploadSuccess={() => setHasResume(true)}
-                    onDeleteSuccess={() => setHasResume(false)}
+                    onUploadSuccess={() => invalidateProfileQueries(queryClient)}
+                    onDeleteSuccess={() => invalidateProfileQueries(queryClient)}
                   />
                 )}
               </div>
@@ -579,7 +533,7 @@ export default function PracticePage() {
                   {LEVELS.map(({ value, label }) => (
                     <button
                       key={value}
-                      onClick={() => setLevel(value)}
+                      onClick={() => setChosenLevel(value)}
                       className="p-2.5 rounded-xl border text-xs font-medium transition"
                       style={{
                         borderColor: level === value ? "#2dec29" : "transparent",
@@ -773,7 +727,7 @@ export default function PracticePage() {
               : interviewType === "case"
                 ? "Case Interview"
                 : "Behavioural Interview",
-          color: getInterviewerById(interviewerId).accent,
+          color: interviewer.accent,
         }}
         selectedQuestion={`${interviewType} interview practice`}
         level={level}
@@ -786,8 +740,7 @@ export default function PracticePage() {
         onComplete={(msgs, duration) => completeSession(msgs, duration)}
         onReset={() => {
           track("Session Abandoned", { interview_type: interviewType, level, role: role || null });
-          setPhase("setup");
-          setSessionId(null);
+          dispatchFlow({ type: "reset" });
         }}
       />
     );
@@ -1155,14 +1108,7 @@ export default function PracticePage() {
       {/* CTA buttons */}
       <div className="flex flex-col sm:flex-row gap-3 justify-center">
         <button
-          onClick={() => {
-            setPhase("setup");
-            setSessionId(null);
-            setSessionDuration("00:00");
-            setSessionQuestionCount(0);
-            setFeedbackData(null);
-            setFeedbackLoading(false);
-          }}
+          onClick={() => dispatchFlow({ type: "reset" })}
           className="px-6 py-2.5 rounded-2xl font-bold text-sm transition-all duration-150 shadow-[0_4px_14px_rgba(45,236,41,0.35)] hover:brightness-95 active:scale-[0.99]"
           style={{ background: "#2dec29", color: "#112715" }}
         >
