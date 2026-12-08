@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useReducer } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
@@ -23,11 +23,21 @@ import {
   Calendar,
 } from "lucide-react";
 import { ResumeUpload } from "@/components/ResumeUpload";
-import { useSettingsProfile } from "@/lib/queries/profile";
+import { useSettingsProfile, type SettingsProfile } from "@/lib/queries/profile";
 import { useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/lib/queries/keys";
 import { fetchCredits, useCredits } from "@/lib/queries/credits";
 import { useSessionUser } from "@/lib/session-user";
+import {
+  PREFERENCE_FIELDS,
+  PROFILE_FIELDS,
+  applyEdits,
+  formFromProfile,
+  profileUpdateFromForm,
+  resumeFileName,
+  settingsEditsReducer,
+  type SettingsEdits,
+} from "./settings-form";
 
 const EXPERIENCE_LEVELS = [
   { value: "junior", label: "Junior (0-2 years)" },
@@ -122,38 +132,39 @@ function SettingsPage() {
   const email = sessionUser?.email ?? "";
 
 
-  const [displayName, setDisplayName] = useState("");
-  const [experienceLevel, setExperienceLevel] = useState("mid");
-  const [timeline, setTimeline] = useState("3months");
-  const [targetCompanies, setTargetCompanies] = useState<string[]>([]);
   const [companyInput, setCompanyInput] = useState("");
-  const [emailNotifs, setEmailNotifs] = useState(true);
-  const [matchAlerts, setMatchAlerts] = useState(true);
   const [saving, setSaving] = useState(false);
-
-  // Upload states
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
-  const [resumeName, setResumeName] = useState<string | null>(null);
-  const [resumeLoaded, setResumeLoaded] = useState(false);
-
-  // Onboarding preferences
-  const [interviewStyle, setInterviewStyle] = useState("");
-  const [interviewDuration, setInterviewDuration] = useState("");
-  const [practicePartner, setPracticePartner] = useState("");
-  const [interviewLanguage, setInterviewLanguage] = useState("");
-  const [interviewPlatform, setInterviewPlatform] = useState("");
-  const [feedbackPreference, setFeedbackPreference] = useState("");
-  const [wantsTips, setWantsTips] = useState<boolean | null>(null);
-
   const [buyingSessions, setBuyingSessions] = useState(false);
 
   // Edit modes
   const [editingProfile, setEditingProfile] = useState(false);
   const [editingPrefs, setEditingPrefs] = useState(false);
 
-  // React Query hooks
-  const { data: settingsProfile } = useSettingsProfile();
+  // The saved profile is server state; only unsaved edits are kept here. The
+  // form shows the profile with the edits on top (see ./settings-form.ts).
+  const { data: settingsProfile, isPending: profilePending } = useSettingsProfile();
+  const [edits, dispatchEdit] = useReducer(settingsEditsReducer, {});
+  const edit = (patch: SettingsEdits) => dispatchEdit({ type: "edit", patch });
+  const form = applyEdits(formFromProfile(settingsProfile), edits);
+  const {
+    displayName,
+    experienceLevel,
+    timeline,
+    targetCompanies,
+    emailNotifs,
+    matchAlerts,
+    interviewStyle,
+    interviewDuration,
+    practicePartner,
+    interviewLanguage,
+    interviewPlatform,
+    feedbackPreference,
+    wantsTips,
+  } = form;
+  const avatarUrl = settingsProfile?.avatar_url ?? null;
+  const resumeName = resumeFileName(settingsProfile?.resume_url);
+
   const { data: credits } = useCredits();
   const sessionCredits = credits?.remaining ?? null;
   const queryClient = useQueryClient();
@@ -216,32 +227,16 @@ function SettingsPage() {
     return () => { cancelled = true; clearTimeout(timeoutId); };
   }, [purchased, purchasePending, queryClient, router]);
 
-  // Effect 2: Sync profile data into form state
-  useEffect(() => {
-    if (!settingsProfile) return;
-    if (settingsProfile.full_name) setDisplayName(settingsProfile.full_name);
-    if (settingsProfile.experience_level) setExperienceLevel(settingsProfile.experience_level);
-    if (settingsProfile.interview_timeline) setTimeline(settingsProfile.interview_timeline);
-    if (settingsProfile.target_companies?.length) setTargetCompanies(settingsProfile.target_companies);
-    if (settingsProfile.email_notifications !== null && settingsProfile.email_notifications !== undefined)
-      setEmailNotifs(settingsProfile.email_notifications);
-    if (settingsProfile.match_alerts !== null && settingsProfile.match_alerts !== undefined)
-      setMatchAlerts(settingsProfile.match_alerts);
-    if (settingsProfile.interview_style) setInterviewStyle(settingsProfile.interview_style);
-    if (settingsProfile.interview_duration) setInterviewDuration(settingsProfile.interview_duration);
-    if (settingsProfile.practice_partner) setPracticePartner(settingsProfile.practice_partner);
-    if (settingsProfile.interview_language) setInterviewLanguage(settingsProfile.interview_language);
-    if (settingsProfile.interview_platform) setInterviewPlatform(settingsProfile.interview_platform);
-    if (settingsProfile.feedback_preference) setFeedbackPreference(settingsProfile.feedback_preference);
-    if (settingsProfile.wants_tips !== null && settingsProfile.wants_tips !== undefined)
-      setWantsTips(settingsProfile.wants_tips);
-    setAvatarUrl(settingsProfile.avatar_url ?? null);
-    if (settingsProfile.resume_url) {
-      const parts = settingsProfile.resume_url.split("/");
-      setResumeName(decodeURIComponent(parts[parts.length - 1]));
-    }
-    setResumeLoaded(true);
-  }, [settingsProfile]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Point both profile caches at a new avatar, then confirm with the server. */
+  async function showAvatar(url: string | null) {
+    queryClient.setQueryData<SettingsProfile | null>(QUERY_KEYS.settingsProfile, (prev) =>
+      prev ? { ...prev, avatar_url: url } : prev
+    );
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.settingsProfile }),
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile }),
+    ]);
+  }
 
   async function handleAvatarUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -269,14 +264,13 @@ function SettingsPage() {
 
       const freshUrl = `${publicUrl}?t=${Date.now()}`;
 
-      await supabase
+      const { error: updateError } = await supabase
         .from("profiles")
         .update({ avatar_url: freshUrl })
         .eq("id", userId);
+      if (updateError) throw updateError;
 
-      setAvatarUrl(freshUrl);
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.settingsProfile });
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile });
+      await showAvatar(freshUrl);
       toast.success("Photo updated");
     } catch {
       toast.error("Failed to upload photo");
@@ -300,14 +294,13 @@ function SettingsPage() {
           .remove(files.map((f) => `${userId}/${f.name}`));
       }
 
-      await supabase
+      const { error: updateError } = await supabase
         .from("profiles")
         .update({ avatar_url: null })
         .eq("id", userId);
+      if (updateError) throw updateError;
 
-      setAvatarUrl(null);
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.settingsProfile });
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile });
+      await showAvatar(null);
       toast.success("Photo removed");
     } catch {
       toast.error("Failed to remove photo");
@@ -320,13 +313,13 @@ function SettingsPage() {
   function addCompany(company: string) {
     const trimmed = company.trim();
     if (trimmed && !targetCompanies.includes(trimmed)) {
-      setTargetCompanies((prev) => [...prev, trimmed]);
+      edit({ targetCompanies: [...targetCompanies, trimmed] });
     }
     setCompanyInput("");
   }
 
   function removeCompany(company: string) {
-    setTargetCompanies((prev) => prev.filter((c) => c !== company));
+    edit({ targetCompanies: targetCompanies.filter((c) => c !== company) });
   }
 
   async function handleBuySessions(sessions = 5) {
@@ -351,31 +344,22 @@ function SettingsPage() {
   async function handleSave() {
     setSaving(true);
     try {
-      await supabase
+      const { error: saveError } = await supabase
         .from("profiles")
-        .update({
-          full_name: displayName,
-          experience_level: experienceLevel,
-          interview_timeline: timeline,
-          target_companies: targetCompanies,
-          email_notifications: emailNotifs,
-          match_alerts: matchAlerts,
-          interview_style: interviewStyle,
-          interview_duration: interviewDuration,
-          practice_partner: practicePartner,
-          interview_language: interviewLanguage,
-          interview_platform: interviewPlatform,
-          feedback_preference: feedbackPreference,
-          wants_tips: wantsTips,
-          updated_at: new Date().toISOString(),
-        })
+        .update({ ...profileUpdateFromForm(form), updated_at: new Date().toISOString() })
         .eq("id", userId);
+      if (saveError) throw saveError;
 
       // Keep auth display name in sync
       await supabase.auth.updateUser({ data: { full_name: displayName } });
 
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.settingsProfile });
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile });
+      // Wait for the refetch so the saved values are on screen before the
+      // edits are dropped; otherwise the old values would flash back.
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.settingsProfile }),
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile }),
+      ]);
+      dispatchEdit({ type: "saved" });
       toast.success("Settings saved");
       setEditingProfile(false);
       setEditingPrefs(false);
@@ -473,7 +457,7 @@ function SettingsPage() {
                 <input
                   type="text"
                   value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
+                  onChange={(e) => edit({ displayName: e.target.value })}
                   placeholder="Your name"
                   className="w-full px-4 py-2.5 rounded-xl border border-neutral-200 text-sm text-secondary outline-none focus:border-primary transition"
                 />
@@ -499,7 +483,10 @@ function SettingsPage() {
                   {saving ? "Saving..." : "Save"}
                 </button>
                 <button
-                  onClick={() => setEditingProfile(false)}
+                  onClick={() => {
+                    dispatchEdit({ type: "discard", fields: PROFILE_FIELDS });
+                    setEditingProfile(false);
+                  }}
                   className="px-4 py-2 rounded-xl text-sm font-medium text-neutral-500 hover:bg-neutral-100 transition"
                 >
                   Cancel
@@ -556,13 +543,13 @@ function SettingsPage() {
                 id: "emailNotifs",
                 label: "Email notifications",
                 value: emailNotifs,
-                onChange: setEmailNotifs,
+                onChange: (value: boolean) => edit({ emailNotifs: value }),
               },
               {
                 id: "matchAlerts",
                 label: "Match alerts",
                 value: matchAlerts,
-                onChange: setMatchAlerts,
+                onChange: (value: boolean) => edit({ matchAlerts: value }),
               },
             ].map(({ id, label, value, onChange }) => (
               <div key={id} className="flex items-center gap-3">
@@ -636,14 +623,15 @@ function SettingsPage() {
             <h2 className="font-semibold text-secondary text-sm">Resume</h2>
           </div>
           <div className="p-6">
-            {resumeLoaded && (
+            {!profilePending && (
               <ResumeUpload
                 initialFileName={resumeName}
                 onUploadSuccess={(text) => {
+                  queryClient.invalidateQueries({ queryKey: QUERY_KEYS.settingsProfile });
                   toast.success(text ? "Resume uploaded — AI will personalise your sessions!" : "Resume saved (text extraction limited).");
                 }}
                 onDeleteSuccess={() => {
-                  setResumeName(null);
+                  queryClient.invalidateQueries({ queryKey: QUERY_KEYS.settingsProfile });
                   toast.success("Resume removed.");
                 }}
               />
@@ -679,7 +667,7 @@ function SettingsPage() {
                 </label>
                 <select
                   value={experienceLevel}
-                  onChange={(e) => setExperienceLevel(e.target.value)}
+                  onChange={(e) => edit({ experienceLevel: e.target.value })}
                   className="w-full px-4 py-2.5 rounded-xl border border-neutral-200 text-sm text-secondary outline-none focus:border-primary transition bg-white"
                 >
                   {EXPERIENCE_LEVELS.map(({ value, label }) => (
@@ -695,7 +683,7 @@ function SettingsPage() {
                 </label>
                 <select
                   value={timeline}
-                  onChange={(e) => setTimeline(e.target.value)}
+                  onChange={(e) => edit({ timeline: e.target.value })}
                   className="w-full px-4 py-2.5 rounded-xl border border-neutral-200 text-sm text-secondary outline-none focus:border-primary transition bg-white"
                 >
                   {TIMELINE_OPTIONS.map(({ value, label }) => (
@@ -766,7 +754,7 @@ function SettingsPage() {
                     </label>
                     <select
                       value={interviewStyle}
-                      onChange={(e) => setInterviewStyle(e.target.value)}
+                      onChange={(e) => edit({ interviewStyle: e.target.value })}
                       className="w-full px-4 py-2.5 rounded-xl border border-neutral-200 text-sm text-secondary outline-none focus:border-primary transition bg-white"
                     >
                       <option value="">Select style</option>
@@ -781,7 +769,7 @@ function SettingsPage() {
                     </label>
                     <select
                       value={interviewDuration}
-                      onChange={(e) => setInterviewDuration(e.target.value)}
+                      onChange={(e) => edit({ interviewDuration: e.target.value })}
                       className="w-full px-4 py-2.5 rounded-xl border border-neutral-200 text-sm text-secondary outline-none focus:border-primary transition bg-white"
                     >
                       <option value="">Select duration</option>
@@ -796,7 +784,7 @@ function SettingsPage() {
                     </label>
                     <select
                       value={practicePartner}
-                      onChange={(e) => setPracticePartner(e.target.value)}
+                      onChange={(e) => edit({ practicePartner: e.target.value })}
                       className="w-full px-4 py-2.5 rounded-xl border border-neutral-200 text-sm text-secondary outline-none focus:border-primary transition bg-white"
                     >
                       <option value="">Select preference</option>
@@ -811,7 +799,7 @@ function SettingsPage() {
                     </label>
                     <select
                       value={interviewLanguage}
-                      onChange={(e) => setInterviewLanguage(e.target.value)}
+                      onChange={(e) => edit({ interviewLanguage: e.target.value })}
                       className="w-full px-4 py-2.5 rounded-xl border border-neutral-200 text-sm text-secondary outline-none focus:border-primary transition bg-white"
                     >
                       <option value="">Select language</option>
@@ -826,7 +814,7 @@ function SettingsPage() {
                     </label>
                     <select
                       value={interviewPlatform}
-                      onChange={(e) => setInterviewPlatform(e.target.value)}
+                      onChange={(e) => edit({ interviewPlatform: e.target.value })}
                       className="w-full px-4 py-2.5 rounded-xl border border-neutral-200 text-sm text-secondary outline-none focus:border-primary transition bg-white"
                     >
                       <option value="">Select platform</option>
@@ -841,7 +829,7 @@ function SettingsPage() {
                     </label>
                     <select
                       value={feedbackPreference}
-                      onChange={(e) => setFeedbackPreference(e.target.value)}
+                      onChange={(e) => edit({ feedbackPreference: e.target.value })}
                       className="w-full px-4 py-2.5 rounded-xl border border-neutral-200 text-sm text-secondary outline-none focus:border-primary transition bg-white"
                     >
                       <option value="">Select feedback style</option>
@@ -862,7 +850,7 @@ function SettingsPage() {
                         <button
                           key={String(val)}
                           type="button"
-                          onClick={() => setWantsTips(val)}
+                          onClick={() => edit({ wantsTips: val })}
                           className="flex-1 py-2 rounded-xl border-2 text-sm font-semibold transition-all"
                           style={{
                             borderColor: wantsTips === val ? "#2dec29" : "#e5e7eb",
@@ -888,7 +876,10 @@ function SettingsPage() {
                   {saving ? "Saving..." : "Save"}
                 </button>
                 <button
-                  onClick={() => setEditingPrefs(false)}
+                  onClick={() => {
+                    dispatchEdit({ type: "discard", fields: PREFERENCE_FIELDS });
+                    setEditingPrefs(false);
+                  }}
                   className="px-4 py-2 rounded-xl text-sm font-medium text-neutral-500 hover:bg-neutral-100 transition"
                 >
                   Cancel
