@@ -38,6 +38,7 @@ import {
 import { useNotifications, useMarkNotificationsRead, useMarkAllNotificationsRead } from "@/lib/queries/notifications";
 import type { Notification } from "@/lib/queries/notifications";
 import { useCredits } from "@/lib/queries/credits";
+import { useProfile } from "@/lib/queries/profile";
 
 const navItems = [
   { href: "/app/dashboard", label: "Home", icon: LayoutDashboard },
@@ -88,10 +89,11 @@ const glassHoverPill = {
 
 interface AppSidebarProps {
   userEmail: string | null;
-  avatarUrl: string | null;
+  /** Server-rendered avatar, shown until the profile query has loaded. */
+  initialAvatarUrl: string | null;
 }
 
-export function AppSidebar({ userEmail, avatarUrl }: AppSidebarProps) {
+export function AppSidebar({ userEmail, initialAvatarUrl }: AppSidebarProps) {
   const isAuthed = !!userEmail;
   const pathname = usePathname();
   const router = useRouter();
@@ -136,6 +138,7 @@ export function AppSidebar({ userEmail, avatarUrl }: AppSidebarProps) {
 
   const { data: notificationsData } = useNotifications();
   const { data: credits } = useCredits();
+  const { data: profile } = useProfile();
   const markRead = useMarkNotificationsRead();
   const markAllRead = useMarkAllNotificationsRead();
 
@@ -166,6 +169,10 @@ export function AppSidebar({ userEmail, avatarUrl }: AppSidebarProps) {
   }
 
   const initials = userEmail ? userEmail.split("@")[0].slice(0, 2).toUpperCase() : "";
+  // The profile query is the source of truth: settings invalidates it after an
+  // upload or removal, so the sidebar follows without a reload. The server
+  // value only fills the gap before the first fetch.
+  const avatarUrl = profile ? profile.avatar_url : initialAvatarUrl;
 
   return (
     <>
