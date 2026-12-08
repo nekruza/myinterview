@@ -396,8 +396,9 @@ export default function PeerSessionDetailPage({
   const joinMutation = useJoinPeerSession();
   const leaveMutation = useLeavePeerSession();
   const respondMutation = useRespondToJoin();
-  const [joining, setJoining] = useState(false);
-  const [responding, setResponding] = useState<string | null>(null); // user_id being responded to
+  // Pending state comes from the mutations themselves, not a copy of it.
+  const joining = joinMutation.isPending;
+  const responding = respondMutation.isPending ? (respondMutation.variables?.userId ?? null) : null; // user_id being responded to
   const [copied, setCopied] = useState(false);
 
   async function handleShare() {
@@ -417,21 +418,17 @@ export default function PeerSessionDetailPage({
 
   function handleJoin() {
     if (!session) return;
-    setJoining(true);
     joinMutation.mutate(session.id, {
       onSuccess: () => toast.success("Join request sent! The host will review it."),
       onError: (err: unknown) => toast.error(err instanceof Error ? err.message : "Failed to send request"),
-      onSettled: () => setJoining(false),
     });
   }
 
   function handleRespond(targetUserId: string, action: "accept" | "reject") {
     if (!session) return;
-    setResponding(targetUserId);
     respondMutation.mutate({ sessionId: session.id, userId: targetUserId, action }, {
       onSuccess: () => toast.success(action === "accept" ? "Request accepted!" : "Request declined."),
       onError: (err: unknown) => toast.error(err instanceof Error ? err.message : `Failed to ${action}`),
-      onSettled: () => setResponding(null),
     });
   }
 

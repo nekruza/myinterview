@@ -27,6 +27,7 @@ import {
 import { UpgradeModal } from "@/components/UpgradeModal";
 import { usePeerSessions, useJoinPeerSession, useLeavePeerSession, useCreatePeerSession } from "@/lib/queries/peer-sessions";
 import { useProfile } from "@/lib/queries/profile";
+import { useSearchParamState } from "@/lib/hooks/useSearchParamState";
 import { useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/lib/queries/keys";
 import type { Plan } from "@/lib/session-limits";
@@ -389,9 +390,15 @@ function SessionCard({ session, userId, onJoin, onLeave, joiningId }: {
 
 /* ─── create session dialog ─── */
 
-function CreateSessionDialog({ open, onOpenChange, createMutation }: {
+/**
+ * The form state lives here, outside the dialog content, so a half-filled
+ * draft survives closing the dialog. After a successful create the parent
+ * changes this component's `key`, which remounts it with a blank form.
+ */
+function CreateSessionDialog({ open, onOpenChange, onCreated, createMutation }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCreated: () => void;
   createMutation: ReturnType<typeof useCreatePeerSession>;
 }) {
   const [title, setTitle] = useState("");
@@ -453,15 +460,7 @@ function CreateSessionDialog({ open, onOpenChange, createMutation }: {
       onSuccess: () => {
         toast.success("Session created!");
         onOpenChange(false);
-        setTitle("");
-        setDate("");
-        setTime("");
-        setMeetingLink("");
-        setNotes("");
-        setDuration("45");
-        setMaxParticipants("2");
-        setDeveloperType("");
-        setInterviewType("");
+        onCreated();
       },
       onError: (err: unknown) => {
         toast.error(err instanceof Error ? err.message : "Failed to create session");
@@ -679,6 +678,8 @@ function EmptyState({ onCreateClick }: { onCreateClick: () => void }) {
 
 /* ─── main page ─── */
 
+const TABS = ["all", "weekly"] as const;
+
 function PeerPracticePage() {
   return <PeerPracticeContent />;
 }
@@ -686,8 +687,9 @@ function PeerPracticePage() {
 function PeerPracticeContent() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [comingSoonOpen, setComingSoonOpen] = useState(false);
-  const [joiningId, setJoiningId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"all" | "weekly">("all");
+  const [activeTab, setActiveTab] = useSearchParamState("tab", TABS, "all");
+  // Bumped after each successful create to remount the form blank.
+  const [createdCount, setCreatedCount] = useState(0);
   const upgradeReason = "peer_limit" as const;
   const [showUpgrade, setShowUpgrade] = useState(false);
 
@@ -697,6 +699,8 @@ function PeerPracticeContent() {
   const leaveMutation = useLeavePeerSession();
   const createMutation = useCreatePeerSession();
   const queryClient = useQueryClient();
+  // The session being joined is the mutation's own pending input.
+  const joiningId = joinMutation.isPending ? (joinMutation.variables ?? null) : null;
 
   const loading = sessionsLoading || profileLoading;
   const sessions = sessionsData?.sessions ?? [];
@@ -706,7 +710,6 @@ function PeerPracticeContent() {
   const joinsUsed = profileData?.peer_sessions_joined ?? 0;
 
   async function handleJoin(sessionId: string) {
-    setJoiningId(sessionId);
     joinMutation.mutate(sessionId, {
       onSuccess: () => {
         toast.success("Join request sent! The host will review it.");
@@ -720,7 +723,6 @@ function PeerPracticeContent() {
         }
         toast.error(error.message || "Failed to join session");
       },
-      onSettled: () => setJoiningId(null),
     });
   }
 
@@ -822,6 +824,8 @@ function PeerPracticeContent() {
         ).map(({ id, label, count }) => (
           <button
             key={id}
+            type="button"
+            aria-pressed={activeTab === id}
             onClick={() => setActiveTab(id)}
             className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all"
             style={{
@@ -955,8 +959,10 @@ function PeerPracticeContent() {
 
       {/* Create dialog */}
       <CreateSessionDialog
+        key={createdCount}
         open={dialogOpen}
         onOpenChange={setDialogOpen}
+        onCreated={() => setCreatedCount((n) => n + 1)}
         createMutation={createMutation}
       />
 
