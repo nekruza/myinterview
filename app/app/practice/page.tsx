@@ -20,6 +20,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/lib/queries/keys";
 import { useCredits } from "@/lib/queries/credits";
+import { useSessionUser } from "@/lib/session-user";
 import { VoiceCallView } from "@/components/practice/VoiceCallView";
 import { LEVELS } from "@/lib/practice-data";
 import type { Phase, Message } from "@/lib/practice-data";
@@ -90,6 +91,7 @@ export default function PracticePage() {
   const [resumeText, setResumeText] = useState<string | null>(null);
 
   const supabase = createClient();
+  const sessionUser = useSessionUser();
   const searchParams = useSearchParams();
 
   useEffect(() => {
@@ -105,7 +107,7 @@ export default function PracticePage() {
     }
 
     async function checkProfile() {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = sessionUser;
       if (!user) {
         setHasResume(false);
         return;
@@ -149,9 +151,8 @@ export default function PracticePage() {
     if (!feedbackMessage.trim() && feedbackRating === 0) return;
     setFeedbackSubmitting(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
       await supabase.from("user_feedback").insert({
-        user_id: user?.id ?? null,
+        user_id: sessionUser?.id ?? null,
         session_id: sessionId ?? null,
         rating: feedbackRating || null,
         message: feedbackMessage.trim() || null,

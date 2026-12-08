@@ -39,6 +39,7 @@ import { useNotifications, useMarkNotificationsRead, useMarkAllNotificationsRead
 import type { Notification } from "@/lib/queries/notifications";
 import { useCredits } from "@/lib/queries/credits";
 import { useProfile } from "@/lib/queries/profile";
+import { useSessionUser } from "@/lib/session-user";
 
 const navItems = [
   { href: "/app/dashboard", label: "Home", icon: LayoutDashboard },
@@ -95,6 +96,7 @@ interface AppSidebarProps {
 
 export function AppSidebar({ userEmail, initialAvatarUrl }: AppSidebarProps) {
   const isAuthed = !!userEmail;
+  const sessionUser = useSessionUser();
   const pathname = usePathname();
   const router = useRouter();
   const [popoverOpen, setPopoverOpen] = useState(false);
@@ -120,9 +122,8 @@ export function AppSidebar({ userEmail, initialAvatarUrl }: AppSidebarProps) {
     setFeedbackSubmitting(true);
     try {
       const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
       await supabase.from("user_feedback").insert({
-        user_id: user?.id ?? null,
+        user_id: sessionUser?.id ?? null,
         session_id: null,
         rating: feedbackRating || null,
         message: feedbackMessage.trim() || null,

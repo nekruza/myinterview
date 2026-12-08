@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import { QUERY_KEYS } from "./keys";
+import { useSessionUser } from "@/lib/session-user";
 import type { UserProfile } from "@/lib/types/profile";
 
 // ── General profile (used by AppSidebar and peer-practice) ───────────────────
@@ -38,24 +39,26 @@ export interface SettingsProfile {
   wants_tips: boolean | null;
 }
 
-async function fetchSettingsProfile(): Promise<SettingsProfile | null> {
+async function fetchSettingsProfile(userId: string | null): Promise<SettingsProfile | null> {
+  if (!userId) return null;
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
   const { data, error } = await supabase
     .from("profiles")
     .select(
       "full_name, avatar_url, resume_url, experience_level, interview_timeline, target_companies, email_notifications, match_alerts, interview_style, interview_duration, practice_partner, interview_language, interview_platform, feedback_preference, wants_tips"
     )
-    .eq("id", user.id)
+    .eq("id", userId)
     .single();
   if (error) throw Object.assign(new Error(error.message), { code: error.code });
   return data ?? null;
 }
 
 export function useSettingsProfile() {
+  // The layout already resolved the user on the server; asking the auth server
+  // again on every fetch would be a wasted round trip.
+  const userId = useSessionUser()?.id ?? null;
   return useQuery({
     queryKey: QUERY_KEYS.settingsProfile,
-    queryFn: fetchSettingsProfile,
+    queryFn: () => fetchSettingsProfile(userId),
   });
 }

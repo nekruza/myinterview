@@ -27,6 +27,7 @@ import { useSettingsProfile } from "@/lib/queries/profile";
 import { useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/lib/queries/keys";
 import { fetchCredits, useCredits } from "@/lib/queries/credits";
+import { useSessionUser } from "@/lib/session-user";
 
 const EXPERIENCE_LEVELS = [
   { value: "junior", label: "Junior (0-2 years)" },
@@ -115,6 +116,10 @@ function SettingsPage() {
   const searchParams = useSearchParams();
   const supabase = createClient();
   const avatarInputRef = useRef<HTMLInputElement>(null);
+  // The layout only renders /app/settings for a signed-in user.
+  const sessionUser = useSessionUser();
+  const userId = sessionUser?.id ?? "";
+  const email = sessionUser?.email ?? "";
 
 
   const [displayName, setDisplayName] = useState("");
@@ -125,8 +130,6 @@ function SettingsPage() {
   const [emailNotifs, setEmailNotifs] = useState(true);
   const [matchAlerts, setMatchAlerts] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [email, setEmail] = useState("");
-  const [userId, setUserId] = useState("");
 
   // Upload states
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -212,16 +215,6 @@ function SettingsPage() {
     poll(0);
     return () => { cancelled = true; clearTimeout(timeoutId); };
   }, [purchased, purchasePending, queryClient, router]);
-
-  // Effect 1: Sync auth user (email + userId)
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user) {
-        setEmail(user.email ?? "");
-        setUserId(user.id);
-      }
-    });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Effect 2: Sync profile data into form state
   useEffect(() => {

@@ -5,6 +5,7 @@ import { CheckCircle, AlertTriangle, Upload, Trash2, Loader2 } from "lucide-reac
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/mixpanel";
+import { useSessionUser } from "@/lib/session-user";
 
 type UploadState = "idle" | "uploading" | "success" | "warning" | "error";
 
@@ -25,6 +26,7 @@ export function ResumeUpload({
   className,
 }: ResumeUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const user = useSessionUser();
   const [dragOver, setDragOver] = useState(false);
   const [state, setState] = useState<UploadState>(initialFileName ? "success" : "idle");
   const [fileName, setFileName] = useState<string | null>(initialFileName ?? null);
@@ -108,9 +110,8 @@ export function ResumeUpload({
   async function handleDelete() {
     setDeleting(true);
     try {
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
+      const supabase = createClient();
 
       const { data: files } = await supabase.storage.from("resumes").list(user.id);
       if (files?.length) {

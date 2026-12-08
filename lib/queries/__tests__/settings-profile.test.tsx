@@ -6,6 +6,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useSettingsProfile } from "../profile";
 import { createQueryBuilder } from "@/test-utils/supabase-mock";
+import { SessionUserProvider } from "@/lib/session-user";
 
 jest.mock("@/lib/supabase/client", () => ({ createClient: jest.fn() }));
 
@@ -14,10 +15,13 @@ const { createClient } = jest.requireMock("@/lib/supabase/client");
 const USER = { id: "user-1" };
 
 let queryClient: QueryClient;
+let sessionUser: { id: string } | null = USER;
 
 function wrapper({ children }: { children: React.ReactNode }) {
   return (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    <SessionUserProvider id={sessionUser?.id ?? null} email={null}>
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    </SessionUserProvider>
   );
 }
 
@@ -28,14 +32,17 @@ function useSupabase(options: {
 }) {
   const { user = USER, data = null, error = null } = options;
   const builder = createQueryBuilder({ data, error });
+  sessionUser = user;
 
   createClient.mockReturnValue({
-    auth: { getUser: jest.fn(async () => ({ data: { user } })) },
+    auth: { getUser },
     from: jest.fn(() => builder),
   });
 
   return builder;
 }
+
+const getUser = jest.fn();
 
 const PROFILE = {
   full_name: "Jane Doe",
@@ -135,6 +142,15 @@ describe("useSettingsProfile", () => {
     expect((result.current.error as Error & { code?: string }).code).toBe(
       "PGRST116"
     );
+  });
+
+  it("takes the user from the session context instead of the auth server", async () => {
+    useSupabase({ data: PROFILE });
+
+    const { result } = renderHook(() => useSettingsProfile(), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(getUser).not.toHaveBeenCalled();
   });
 
   it("caches under its own key, separate from the general profile", async () => {
