@@ -10,6 +10,7 @@ import { SignupConversionTracker } from "@/components/SignupConversionTracker";
 import { InterviewerPicker } from "@/components/InterviewerPicker";
 import { SkeletonBlock } from "@/components/skeletons";
 import { useDashboard } from "@/lib/queries/dashboard";
+import { useCredits } from "@/lib/queries/credits";
 import {
   calcStreak,
   getGreeting,
@@ -138,10 +139,10 @@ function StreakRing({ streak, size = 72 }: { streak: number; size?: number }) {
 
 export function DashboardClient() {
   const { data, isError, refetch } = useDashboard();
+  const { data: credits } = useCredits();
   const ready = !!data;
 
   const firstName = (data?.displayName ?? "there").split(" ")[0];
-  const sessionCredits = data?.sessionCredits ?? 0;
   const sessionList = data?.sessions ?? [];
 
   const completed = sessionList.filter((s) => s.status === "completed");
@@ -178,13 +179,13 @@ export function DashboardClient() {
             Your daily interview workout is ready.
           </p>
         </div>
-        {ready && <FreeBannerInline sessionCredits={sessionCredits} />}
+        {credits && <FreeBannerInline sessionCredits={credits.remaining} />}
       </div>
 
       {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
       {/* 2 ▸ FREE TIER USAGE BANNER (free users only)                          */}
       {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-      {ready && <FreeBanner sessionCredits={sessionCredits} />}
+      {credits && <FreeBanner sessionCredits={credits.remaining} />}
 
       {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
       {/* 3 ▸ MAIN GRID — Practice Now (left) + Day Streak (right)             */}

@@ -9,7 +9,6 @@ import { QUERY_KEYS } from "../keys";
 
 const DASHBOARD: DashboardData = {
   displayName: "Jane Doe",
-  sessionCredits: 7,
   sessions: [
     {
       id: "s1",

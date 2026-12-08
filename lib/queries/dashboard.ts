@@ -4,7 +4,6 @@ import type { DashboardSession } from "@/lib/dashboard-stats";
 
 export interface DashboardData {
   displayName: string;
-  sessionCredits: number;
   sessions: DashboardSession[];
 }
 
@@ -19,8 +18,9 @@ export function useDashboard() {
     queryKey: QUERY_KEYS.dashboard,
     queryFn: fetchDashboard,
     // Cached data renders instantly on revisit and refreshes in the background
-    // once it is a minute old. Credits and streak change as sessions run, so
-    // this is shorter than the app-wide default.
+    // once it is a minute old. The streak and scores change as sessions run, so
+    // this is shorter than the app-wide default. The credit balance is not part
+    // of this payload: it lives in the shared credits query (./credits.ts).
     staleTime: 60 * 1000,
   });
 }

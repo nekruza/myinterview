@@ -19,6 +19,7 @@ import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/lib/queries/keys";
+import { useCredits } from "@/lib/queries/credits";
 import { VoiceCallView } from "@/components/practice/VoiceCallView";
 import { LEVELS } from "@/lib/practice-data";
 import type { Phase, Message } from "@/lib/practice-data";
@@ -77,8 +78,9 @@ export default function PracticePage() {
   const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
   const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
 
-  type UsageKind = "auth" | "anon";
-  const [usage, setUsage] = useState<{ kind: UsageKind; remaining: number; max: number | null } | null>(null);
+  // Shared with the sidebar and dashboard; errors fall through to the server
+  // check in startSession, so a failed read never blocks a session.
+  const { data: usage } = useCredits();
   const [showUpgrade, setShowUpgrade] = useState(false);
   const router = useRouter();
   const SIGNUP_HREF = "/signup?next=/app/practice";
@@ -90,18 +92,7 @@ export default function PracticePage() {
   const supabase = createClient();
   const searchParams = useSearchParams();
 
-  async function loadUsage() {
-    try {
-      const res = await fetch("/api/sessions/usage", { cache: "no-store" });
-      if (res.ok) setUsage(await res.json());
-    } catch {
-      // ignore — start gating will hit the API directly
-    }
-  }
-
   useEffect(() => {
-    loadUsage();
-
     // Pre-select interviewer from ?interviewer= query param (set by dashboard avatar cards)
     const interviewerParam = searchParams?.get("interviewer");
     if (interviewerParam) {
@@ -231,11 +222,11 @@ export default function PracticePage() {
         return;
       }
       if (!res.ok) throw new Error(data.error);
-      setUsage((prev) =>
-        prev ? { ...prev, remaining: Math.max(0, prev.remaining - 1) } : prev
-      );
       setSessionId(data.sessionId);
       setPhase("chat");
+      // The server just spent a credit: refresh the one shared balance (sidebar,
+      // dashboard, settings and this page all read it) and the session list.
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.credits });
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.dashboard });
       track("Session Started", {
         interview_type: interviewType,

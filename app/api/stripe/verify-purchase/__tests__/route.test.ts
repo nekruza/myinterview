@@ -144,7 +144,26 @@ describe("payment verification", () => {
     const res = await GET(verifyRequest(`?session_id=${STRIPE_SESSION_ID}&sessions=20`));
 
     expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe(`${SETTINGS}?purchased=20`);
+    expect(res.headers.get("location")).toBe(`${SETTINGS}?purchased=20&pending=1`);
+  });
+
+  it("marks the purchase pending when the credit write fails", async () => {
+    calls.length = 0;
+    supabaseAdmin.from.mockImplementation((table: string) => {
+      const builder = createQueryBuilder({
+        data: { session_credits: 5, last_stripe_session_id: null },
+        error: null,
+      });
+      builder.update.mockImplementation(() =>
+        createQueryBuilder({ data: null, error: { message: "write failed" } })
+      );
+      calls.push({ table, builder });
+      return builder;
+    });
+
+    const res = await GET(verifyRequest(`?session_id=${STRIPE_SESSION_ID}&sessions=20`));
+
+    expect(res.headers.get("location")).toBe(`${SETTINGS}?purchased=20&pending=1`);
   });
 });
 
@@ -210,6 +229,12 @@ describe("redirect target", () => {
     const res = await GET(verifyRequest(`?session_id=${STRIPE_SESSION_ID}&sessions=50`));
 
     expect(res.headers.get("location")).toBe(`${SETTINGS}?purchased=50`);
+  });
+
+  it("does not mark a credited purchase as pending", async () => {
+    const res = await GET(verifyRequest(`?session_id=${STRIPE_SESSION_ID}&sessions=50`));
+
+    expect(res.headers.get("location")).not.toContain("pending");
   });
 
   it("prefers the configured app url", async () => {

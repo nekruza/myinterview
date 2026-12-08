@@ -41,7 +41,6 @@ const PROFILE = {
   full_name: "Jane Doe",
   avatar_url: null,
   experience_level: "senior",
-  session_credits: 12,
 };
 
 beforeEach(() => {
@@ -104,10 +103,18 @@ describe("useSettingsProfile", () => {
       "interview_language",
       "feedback_preference",
       "wants_tips",
-      "session_credits",
     ]) {
       expect(columns).toContain(column);
     }
+  });
+
+  it("leaves the credit balance to the shared credits query", async () => {
+    const builder = useSupabase({ data: PROFILE });
+
+    const { result } = renderHook(() => useSettingsProfile(), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(builder.select.mock.calls[0][0]).not.toContain("session_credits");
   });
 
   it("surfaces a database error to the caller", async () => {

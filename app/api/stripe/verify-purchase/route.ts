@@ -47,18 +47,22 @@ export async function GET(req: NextRequest) {
 
     // Credit the sessions and record the stripe session ID to prevent double-crediting
     const current = profile?.session_credits ?? 0;
-    await supabaseAdmin
+    const { error: updateError } = await supabaseAdmin
       .from("profiles")
       .update({
         session_credits: current + sessions,
         last_stripe_session_id: stripeSessionId,
       })
       .eq("id", userId);
+    if (updateError) throw updateError;
 
     console.log("[verify-purchase] credited", sessions, "sessions to", userId);
+    return NextResponse.redirect(`${origin}/app/settings?purchased=${sessions}`);
   } catch (err) {
     console.error("[verify-purchase] error:", err);
   }
 
-  return NextResponse.redirect(`${origin}/app/settings?purchased=${sessions}`);
+  // The payment could not be confirmed here, so the Stripe webhook will credit
+  // it. `pending=1` tells the settings page to poll until the balance moves.
+  return NextResponse.redirect(`${origin}/app/settings?purchased=${sessions}&pending=1`);
 }

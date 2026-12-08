@@ -37,7 +37,7 @@ import {
 } from "@/components/ui/tooltip";
 import { useNotifications, useMarkNotificationsRead, useMarkAllNotificationsRead } from "@/lib/queries/notifications";
 import type { Notification } from "@/lib/queries/notifications";
-import { useProfile } from "@/lib/queries/profile";
+import { useCredits } from "@/lib/queries/credits";
 
 const navItems = [
   { href: "/app/dashboard", label: "Home", icon: LayoutDashboard },
@@ -135,12 +135,13 @@ export function AppSidebar({ userEmail, avatarUrl }: AppSidebarProps) {
   }
 
   const { data: notificationsData } = useNotifications();
-  const { data: profileData } = useProfile();
+  const { data: credits } = useCredits();
   const markRead = useMarkNotificationsRead();
   const markAllRead = useMarkAllNotificationsRead();
 
   const notifications = notificationsData ?? [];
-  const sessionCredits = profileData?.session_credits ?? 0;
+  // Undefined until the balance loads, so the badge never flashes "0" first.
+  const sessionCredits = credits?.remaining;
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   function handleMarkAllRead() {
@@ -324,7 +325,7 @@ export function AppSidebar({ userEmail, avatarUrl }: AppSidebarProps) {
         </div>
 
         {/* ── Session credit warning indicator ──────────────────── */}
-        {isAuthed && sessionCredits <= 5 && (
+        {isAuthed && sessionCredits !== undefined && sessionCredits <= 5 && (
           <div className="relative z-10 w-full px-2 shrink-0">
             <Tooltip>
               <TooltipTrigger asChild>

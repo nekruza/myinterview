@@ -19,16 +19,14 @@ function mockDb(
   options: {
     user?: Record<string, unknown> | null;
     sessions?: unknown[] | null;
-    profile?: Record<string, unknown> | null;
   } = {}
 ) {
-  const { user = USER, sessions = SESSIONS, profile = { session_credits: 7 } } = options;
+  const { user = USER, sessions = SESSIONS } = options;
 
   const mock = createSupabaseMock({
     user: user as SupabaseMockConfig["user"],
     tables: {
       interview_sessions: { data: sessions, error: null },
-      profiles: { data: profile, error: null },
     },
   });
   createClient.mockResolvedValue(mock);
@@ -46,7 +44,7 @@ describe("GET /api/dashboard", () => {
     expect(mock.from).not.toHaveBeenCalled();
   });
 
-  it("returns the name, credit balance and session list", async () => {
+  it("returns the name and session list", async () => {
     mockDb();
 
     const res = await GET();
@@ -54,18 +52,24 @@ describe("GET /api/dashboard", () => {
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({
       displayName: "Jane Doe",
-      sessionCredits: 7,
       sessions: SESSIONS,
     });
   });
 
-  it("scopes both reads to the signed-in user", async () => {
+  it("scopes the read to the signed-in user", async () => {
     const mock = mockDb();
 
     await GET();
 
     expect(mock.builderFor("interview_sessions").eq).toHaveBeenCalledWith("user_id", "user-1");
-    expect(mock.builderFor("profiles").eq).toHaveBeenCalledWith("id", "user-1");
+  });
+
+  it("does not read the credit balance — GET /api/sessions/usage owns it", async () => {
+    const mock = mockDb();
+
+    await GET();
+
+    expect(mock.from).not.toHaveBeenCalledWith("profiles");
   });
 
   it("only reads the 50 most recent AI sessions", async () => {
@@ -95,11 +99,11 @@ describe("GET /api/dashboard", () => {
     await expect(res.json()).resolves.toMatchObject({ displayName: "there" });
   });
 
-  it("treats a missing profile row and missing sessions as empty", async () => {
-    mockDb({ sessions: null, profile: null });
+  it("treats missing sessions as empty", async () => {
+    mockDb({ sessions: null });
 
     const res = await GET();
 
-    await expect(res.json()).resolves.toMatchObject({ sessionCredits: 0, sessions: [] });
+    await expect(res.json()).resolves.toMatchObject({ sessions: [] });
   });
 });

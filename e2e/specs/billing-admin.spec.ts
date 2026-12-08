@@ -88,13 +88,15 @@ test.describe("buying credits", () => {
     page,
     context,
   }) => {
-    // verify-purchase credits the account and redirects back with ?purchased=.
+    // verify-purchase credits the account before redirecting back with
+    // ?purchased=, so the page shows the new balance straight away and drops
+    // the param — a refresh must not announce the purchase a second time.
     await signIn(context, { session_credits: 25 });
 
     await page.goto("/app/settings?purchased=20");
 
-    await expect(page).toHaveURL(/purchased=20/);
-    await expect(page.locator("body")).toContainText(/Subscription/i);
+    await expect(page.getByText("25 sessions remaining")).toBeVisible();
+    await expect(page).toHaveURL(/\/app\/settings$/);
   });
 });
 

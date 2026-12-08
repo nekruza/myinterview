@@ -122,11 +122,10 @@ test.describe("dashboard", () => {
   });
 
   /**
-   * Credits surface twice on this page: the sidebar badge fetches GET
-   * /api/profile, and the dashboard body fetches GET /api/dashboard. Both are
-   * mocked-able from `page.route`, but /api/dashboard is left to hit the real
-   * route, which reads Postgrest from the Next.js process, so its balance is
-   * driven by the value encoded in the session token.
+   * Credits surface twice on this page — the sidebar badge and the dashboard
+   * banner — and both read one shared query backed by GET /api/sessions/usage,
+   * mocked here. The session token carries the same balance so any server-side
+   * read agrees with it.
    */
   async function withCredits(
     context: Parameters<typeof signIn>[0],

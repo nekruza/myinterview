@@ -26,6 +26,7 @@ import { ResumeUpload } from "@/components/ResumeUpload";
 import { useSettingsProfile } from "@/lib/queries/profile";
 import { useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/lib/queries/keys";
+import { fetchCredits, useCredits } from "@/lib/queries/credits";
 
 const EXPERIENCE_LEVELS = [
   { value: "junior", label: "Junior (0-2 years)" },
@@ -142,7 +143,6 @@ function SettingsPage() {
   const [feedbackPreference, setFeedbackPreference] = useState("");
   const [wantsTips, setWantsTips] = useState<boolean | null>(null);
 
-  const [sessionCredits, setSessionCredits] = useState<number | null>(null);
   const [buyingSessions, setBuyingSessions] = useState(false);
 
   // Edit modes
@@ -150,38 +150,68 @@ function SettingsPage() {
   const [editingPrefs, setEditingPrefs] = useState(false);
 
   // React Query hooks
-  const { data: settingsProfile, refetch: refetchSettingsProfile } = useSettingsProfile();
+  const { data: settingsProfile } = useSettingsProfile();
+  const { data: credits } = useCredits();
+  const sessionCredits = credits?.remaining ?? null;
   const queryClient = useQueryClient();
 
+  const purchased = searchParams?.get("purchased") ?? null;
+  const purchasePending = searchParams?.get("pending") === "1";
+
+  // Returning from Stripe. verify-purchase normally credits the account before
+  // it redirects here, so the balance this page loads is already up to date.
+  // `pending=1` means it could not confirm the payment and the Stripe webhook
+  // will add the credits shortly: poll the shared balance until it moves.
   useEffect(() => {
-    const purchased = searchParams?.get("purchased");
     if (!purchased) return;
 
     const sessions = parseInt(purchased, 10);
     toast.success(`Payment successful! ${sessions} sessions added to your account.`);
     fireConversion();
 
-    // Poll until session_credits reflects the purchase
+    if (!purchasePending) {
+      router.replace("/app/settings");
+      return;
+    }
+
     let cancelled = false;
     const delays = [2000, 4000, 6000, 8000, 10000, 12000, 15000];
     let timeoutId: ReturnType<typeof setTimeout>;
+    // The balance before the webhook lands, taken from the first fresh read.
+    // It cannot come from render state: on this full-page return from Stripe
+    // nothing has loaded yet when the effect starts.
+    let baseline: number | undefined;
 
     const poll = async (attemptIndex: number) => {
       if (cancelled) return;
-      const result = await refetchSettingsProfile();
-      if (cancelled) return;
-      if ((result.data?.session_credits ?? 0) > (sessionCredits ?? 0)) {
-        router.replace("/app/settings");
-        return;
+      try {
+        // fetchQuery writes to the shared cache, so the sidebar updates too.
+        const latest = await queryClient.fetchQuery({
+          queryKey: QUERY_KEYS.credits,
+          queryFn: fetchCredits,
+          staleTime: 0,
+        });
+        if (cancelled) return;
+        if (baseline === undefined) {
+          baseline = latest.remaining;
+        } else if (latest.remaining > baseline) {
+          router.replace("/app/settings");
+          return;
+        }
+      } catch {
+        // A failed read is just a missed attempt.
       }
+      if (cancelled) return;
       if (attemptIndex + 1 < delays.length) {
         timeoutId = setTimeout(() => poll(attemptIndex + 1), delays[attemptIndex + 1]);
+      } else {
+        router.replace("/app/settings");
       }
     };
 
-    timeoutId = setTimeout(() => poll(0), delays[0]);
+    poll(0);
     return () => { cancelled = true; clearTimeout(timeoutId); };
-  }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [purchased, purchasePending, queryClient, router]);
 
   // Effect 1: Sync auth user (email + userId)
   useEffect(() => {
@@ -219,13 +249,6 @@ function SettingsPage() {
     }
     setResumeLoaded(true);
   }, [settingsProfile]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Effect 3: Sync session_credits from profile
-  useEffect(() => {
-    if (settingsProfile?.session_credits != null) {
-      setSessionCredits(settingsProfile.session_credits);
-    }
-  }, [settingsProfile]);
 
   async function handleAvatarUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
