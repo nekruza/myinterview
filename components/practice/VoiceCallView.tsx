@@ -631,15 +631,9 @@ export function VoiceCallView({
       webcamStreamRef.current?.getTracks().forEach((t) => t.stop());
       webcamStreamRef.current = null;
 
-      // Reset refs
+      // Refs survive StrictMode's simulated unmount, so clear this one. State
+      // needs no reset: React discards it with the component.
       lastFinalTranscriptRef.current = "";
-
-      // Reset state
-      setWebcamStream(null);
-      setCurrentHint(null);
-      setHintLoading(false);
-      setConvState("initializing");
-      setMessages([]);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
