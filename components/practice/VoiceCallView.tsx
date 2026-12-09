@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useReducer, useRef, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { Mic, MicOff, AlertTriangle } from "lucide-react";
 import { useTimer } from "@/lib/hooks/useTimer";
@@ -18,6 +18,7 @@ import { LEVELS } from "@/lib/practice-data";
 import { useInworldRealtime } from "@/lib/hooks/useInworldRealtime";
 import { buildInterviewInstructions } from "@/lib/utils/buildInterviewInstructions";
 import { getInterviewerById } from "@/lib/interviewers";
+import { conversationReducer, isHeldByUser } from "./conversation-state";
 
 interface JobContext {
   mode: "link" | "paste" | "general";
@@ -38,14 +39,6 @@ interface VoiceCallViewProps {
   onReset: () => void;
 }
 
-type ConversationState =
-  | "initializing"
-  | "ai_speaking"
-  | "listening"
-  | "processing"
-  | "paused"
-  | "ending";
-
 export function VoiceCallView({
   selectedCategory,
   selectedQuestion,
@@ -61,7 +54,7 @@ export function VoiceCallView({
 }: VoiceCallViewProps) {
   const interviewer = getInterviewerById(interviewerId);
   const [messages, setMessages] = useState<Message[]>([]);
-  const [convState, setConvState] = useState<ConversationState>("initializing");
+  const [convState, dispatchConv] = useReducer(conversationReducer, "initializing");
   const [webcamStream, setWebcamStream] = useState<MediaStream | null>(null);
   const [showCaptions, setShowCaptions] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
@@ -206,7 +199,7 @@ export function VoiceCallView({
   const sendToAI = useCallback(
     async (msgs: Message[], isHint = false) => {
       if (!isHint) {
-        setConvState("processing");
+        dispatchConv({ type: "processing" });
       }
 
       const assistantPlaceholder: Message = { role: "assistant", content: "" };
@@ -283,17 +276,17 @@ export function VoiceCallView({
           return fullText;
         }
 
-        // Speak the response via TTS
-        const stateBeforeSpeak = convStateRef.current as ConversationState;
-        if (fullText && stateBeforeSpeak !== "ending") {
-          setConvState("ai_speaking");
+        // Speak the response via TTS — unless the user paused or chose to
+        // end while it was being generated; resuming hands them the turn.
+        if (isHeldByUser(convStateRef.current)) return fullText;
+        if (fullText) {
+          dispatchConv({ type: "aiSpeaking" });
           await speakAndWait(fullText);
           // After AI finishes speaking, start listening
-          const stateAfterSpeak = convStateRef.current as ConversationState;
-          if (stateAfterSpeak !== "ending" && stateAfterSpeak !== "paused") {
+          if (!isHeldByUser(convStateRef.current)) {
             startListeningToUser();
           }
-        } else if (stateBeforeSpeak !== "ending") {
+        } else {
           // Empty response — recover so we don't stay stuck in "processing"
           startListeningToUser();
         }
@@ -304,8 +297,7 @@ export function VoiceCallView({
           setMessages((prev) => prev.slice(0, -1));
         }
         // Try to recover to listening state
-        const stateOnError = convStateRef.current as ConversationState;
-        if (stateOnError !== "ending") {
+        if (!isHeldByUser(convStateRef.current)) {
           startListeningToUser();
         }
       }
@@ -328,7 +320,7 @@ export function VoiceCallView({
 
   // ── Start listening to user ──
   const startListeningToUser = useCallback(() => {
-    setConvState("listening");
+    dispatchConv({ type: "listening" });
     speech.resetTranscript();
     lastFinalTranscriptRef.current = "";
     speech.startListening();
@@ -392,15 +384,10 @@ export function VoiceCallView({
   }, [convState]);
 
   // ── Sync Realtime agentState → convState ──
+  // The reducer ignores the agent while the user has paused or is ending.
   useEffect(() => {
     if (!useRealtime) return;
-    if (realtime.agentState === "speaking") setConvState("ai_speaking");
-    else if (realtime.agentState === "listening") setConvState("listening");
-    else if (realtime.agentState === "processing") setConvState("processing");
-    else if (realtime.agentState === "idle" && convState !== "paused" && convState !== "ending" && convState !== "initializing") {
-      setConvState("listening");
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    dispatchConv({ type: "agent", agentState: realtime.agentState });
   }, [realtime.agentState, useRealtime]);
 
   // ── Detect AI speaking from agent audio stream (fallback when datachannel events are missing) ──
@@ -428,14 +415,16 @@ export function VoiceCallView({
 
       if (isSpeaking) {
         silenceStart = 0;
-        if (convStateRef.current !== "ai_speaking" && convStateRef.current !== "ending" && convStateRef.current !== "paused") {
-          setConvState("ai_speaking");
+        // Runs every frame: only dispatch when it would change something.
+        const current = convStateRef.current;
+        if (current !== "ai_speaking" && !isHeldByUser(current)) {
+          dispatchConv({ type: "agentAudio", speaking: true });
         }
       } else if (convStateRef.current === "ai_speaking") {
         if (silenceStart === 0) {
           silenceStart = now;
         } else if (now - silenceStart > SILENCE_DELAY) {
-          setConvState("listening");
+          dispatchConv({ type: "agentAudio", speaking: false });
           silenceStart = 0;
         }
       }
@@ -545,15 +534,13 @@ export function VoiceCallView({
     if (convState === "paused") {
       timer.start();
       if (useRealtime) {
-        // Set convState directly; STT auto-starts via the convState effect.
-        // Note: if a response is still in-flight when pause was pressed, the
-        // agentState sync effect will overwrite this back to "ai_speaking".
-        setConvState("listening");
+        // STT auto-starts via the convState effect.
+        dispatchConv({ type: "resume" });
       } else {
         startListeningToUser();
       }
     } else {
-      setConvState("paused");
+      dispatchConv({ type: "pause" });
       timer.pause();
       if (useRealtime) {
         realtime.cancelResponse();
@@ -567,7 +554,7 @@ export function VoiceCallView({
 
   // ── Stop / End session ──
   const handleStop = useCallback(() => {
-    setConvState("ending");
+    dispatchConv({ type: "end" });
     timer.pause();
     if (useRealtime) {
       realtime.cancelResponse();
@@ -886,7 +873,7 @@ export function VoiceCallView({
               <button
                 onClick={() => {
                   setShowEndModal(false);
-                  setConvState("listening");
+                  dispatchConv({ type: "cancelEnd" });
                   timer.start();
                   startListeningToUser();
                 }}
