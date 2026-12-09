@@ -3,6 +3,8 @@ import { QUERY_KEYS } from "../keys";
 describe("QUERY_KEYS", () => {
   it("exposes a key for every cached resource", () => {
     expect(Object.keys(QUERY_KEYS).sort()).toEqual([
+      "adminApplications",
+      "adminWaitlist",
       "credits",
       "dashboard",
       "notifications",
@@ -24,6 +26,8 @@ describe("QUERY_KEYS", () => {
     ["subscription", ["subscription"]],
     ["credits", ["credits"]],
     ["practiceProfile", ["practice-profile"]],
+    ["adminWaitlist", ["admin", "waitlist"]],
+    ["adminApplications", ["admin", "applications"]],
   ] as const)("uses a stable array key for %s", (name, expected) => {
     expect(QUERY_KEYS[name]).toEqual(expected);
   });

@@ -1,4 +1,6 @@
 export const QUERY_KEYS = {
+  adminApplications: ["admin", "applications"] as const,
+  adminWaitlist: ["admin", "waitlist"] as const,
   credits: ["credits"] as const,
   dashboard: ["dashboard"] as const,
   profile: ["profile"] as const,

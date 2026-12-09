@@ -1,32 +1,22 @@
 "use client";
 
-import { useState, useEffect, useCallback, Fragment } from "react";
+import { useState, Fragment, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
+import { useSearchParamState } from "@/lib/hooks/useSearchParamState";
+import {
+  useAdminApplications,
+  useAdminWaitlist,
+  useDeleteApplication,
+  useDeleteWaitlistEntry,
+  useSetApplicationStatus,
+  type Application,
+  type ApplicationStatus,
+} from "@/lib/queries/admin";
 
-type WaitlistEntry = {
-  id: string;
-  email: string;
-  created_at: string;
-};
-
-type ApplicationStatus = "new" | "reviewed" | "rejected";
-
-type Application = {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-  linkedin_url: string;
-  cover_letter: string;
-  resume_url: string | null;
-  created_at: string;
-  status: ApplicationStatus;
-};
-
-type Tab = "waitlist" | "applications";
+const TABS = ["waitlist", "applications"] as const;
 
 function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString("en-US", {
@@ -54,80 +44,47 @@ const STATUS_BADGE: Record<ApplicationStatus, string> = {
   rejected: "bg-red-100 text-red-800",
 };
 
+// useSearchParams needs a Suspense boundary on a statically rendered route.
 export default function AdminPage() {
+  return (
+    <Suspense>
+      <AdminDashboard />
+    </Suspense>
+  );
+}
+
+function AdminDashboard() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<Tab>("waitlist");
-  const [waitlist, setWaitlist] = useState<WaitlistEntry[]>([]);
-  const [applications, setApplications] = useState<Application[]>([]);
-  const [loadingWaitlist, setLoadingWaitlist] = useState(true);
-  const [loadingApplications, setLoadingApplications] = useState(true);
+  // The tab is in the URL (?tab=applications) so a refresh keeps it.
+  const [activeTab, setActiveTab] = useSearchParamState("tab", TABS, "waitlist");
   const [expandedApp, setExpandedApp] = useState<string | null>(null);
 
-  const fetchWaitlist = useCallback(async () => {
-    setLoadingWaitlist(true);
-    try {
-      const res = await fetch("/api/admin/waitlist");
-      if (res.ok) {
-        const json = await res.json() as { data: WaitlistEntry[] };
-        setWaitlist(json.data ?? []);
-      }
-    } finally {
-      setLoadingWaitlist(false);
-    }
-  }, []);
-
-  const fetchApplications = useCallback(async () => {
-    setLoadingApplications(true);
-    try {
-      const res = await fetch("/api/admin/applications");
-      if (res.ok) {
-        const json = await res.json() as { data: Application[] };
-        setApplications(json.data ?? []);
-      }
-    } finally {
-      setLoadingApplications(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void fetchWaitlist();
-    void fetchApplications();
-  }, [fetchWaitlist, fetchApplications]);
+  // Server data: cached, loading-aware, refetched after each change.
+  const { data: waitlist = [], isPending: loadingWaitlist } = useAdminWaitlist();
+  const { data: applications = [], isPending: loadingApplications } = useAdminApplications();
+  const deleteWaitlist = useDeleteWaitlistEntry();
+  const deleteApp = useDeleteApplication();
+  const setStatus = useSetApplicationStatus();
 
   async function handleLogout() {
     await fetch("/api/admin/logout", { method: "POST" });
     router.push("/admin/login");
   }
 
-  async function deleteWaitlistEntry(id: string) {
+  function deleteWaitlistEntry(id: string) {
     if (!window.confirm("Delete this waitlist entry?")) return;
-    const res = await fetch(`/api/admin/waitlist/${id}`, { method: "DELETE" });
-    if (res.ok) {
-      setWaitlist((prev) => prev.filter((e) => e.id !== id));
-    }
+    deleteWaitlist.mutate(id);
   }
 
-  async function deleteApplication(id: string) {
+  function deleteApplication(id: string) {
     if (!window.confirm("Delete this application?")) return;
-    const res = await fetch(`/api/admin/applications/${id}`, { method: "DELETE" });
-    if (res.ok) {
-      setApplications((prev) => prev.filter((a) => a.id !== id));
-      if (expandedApp === id) setExpandedApp(null);
-    }
+    deleteApp.mutate(id, {
+      onSuccess: () => setExpandedApp((open) => (open === id ? null : open)),
+    });
   }
 
-  async function cycleStatus(app: Application) {
-    const nextStatus = STATUS_CYCLE[app.status ?? "new"];
-    const res = await fetch(`/api/admin/applications/${app.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: nextStatus }),
-    });
-    if (res.ok) {
-      setApplications((prev) =>
-        prev.map((a) => (a.id === app.id ? { ...a, status: nextStatus } : a))
-      );
-    }
+  function cycleStatus(app: Application) {
+    setStatus.mutate({ id: app.id, status: STATUS_CYCLE[app.status ?? "new"] });
   }
 
   const weekAgo = getWeekAgo();
@@ -236,7 +193,7 @@ export default function AdminPage() {
                         <td className="px-6 py-4 text-gray-500">{formatDate(entry.created_at)}</td>
                         <td className="px-6 py-4 text-right">
                           <button
-                            onClick={() => void deleteWaitlistEntry(entry.id)}
+                            onClick={() => deleteWaitlistEntry(entry.id)}
                             className="text-red-500 hover:text-red-700 font-medium text-sm transition-colors"
                           >
                             Delete
@@ -288,7 +245,7 @@ export default function AdminPage() {
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
-                                void cycleStatus(app);
+                                cycleStatus(app);
                               }}
                               className={cn(
                                 "px-2.5 py-1 rounded-full text-xs font-semibold capitalize transition-all hover:opacity-80",
@@ -303,7 +260,7 @@ export default function AdminPage() {
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
-                                void deleteApplication(app.id);
+                                deleteApplication(app.id);
                               }}
                               className="text-red-500 hover:text-red-700 font-medium text-sm transition-colors"
                             >
