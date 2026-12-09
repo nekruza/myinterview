@@ -56,7 +56,7 @@ describe("usePeerSessions", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data?.sessions).toEqual([mockSession]);
     expect(result.current.data?.userId).toBe("u2");
-    expect(global.fetch).toHaveBeenCalledWith("/api/peer-sessions");
+    expect(global.fetch).toHaveBeenCalledWith("/api/peer-sessions", expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });
 });
 
@@ -75,7 +75,7 @@ describe("usePeerSession", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data?.session).toEqual(mockSession);
-    expect(global.fetch).toHaveBeenCalledWith("/api/peer-sessions/s1");
+    expect(global.fetch).toHaveBeenCalledWith("/api/peer-sessions/s1", expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });
 });
 

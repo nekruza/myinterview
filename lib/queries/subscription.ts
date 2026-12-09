@@ -9,7 +9,7 @@ export interface Subscription {
   current_period_end: string | null;
 }
 
-async function fetchSubscription(): Promise<Subscription | null> {
+async function fetchSubscription(signal: AbortSignal): Promise<Subscription | null> {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
@@ -17,6 +17,7 @@ async function fetchSubscription(): Promise<Subscription | null> {
     .from("subscriptions")
     .select("plan, cancel_at_period_end, current_period_end")
     .eq("user_id", user.id)
+    .abortSignal(signal)
     .single();
   if (error) throw Object.assign(new Error(error.message), { code: error.code });
   return data ?? null;
@@ -25,6 +26,6 @@ async function fetchSubscription(): Promise<Subscription | null> {
 export function useSubscription() {
   return useQuery({
     queryKey: QUERY_KEYS.subscription,
-    queryFn: fetchSubscription,
+    queryFn: ({ signal }) => fetchSubscription(signal),
   });
 }

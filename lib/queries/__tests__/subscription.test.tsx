@@ -15,6 +15,7 @@ jest.mock("@/lib/supabase/client", () => ({
     from: jest.fn(() => ({
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
+      abortSignal: jest.fn().mockReturnThis(),
       single: jest.fn().mockResolvedValue({
         data: {
           plan: "pro",
@@ -61,6 +62,7 @@ describe("useSubscription", () => {
       from: jest.fn(() => ({
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
+        abortSignal: jest.fn().mockReturnThis(),
         single: jest.fn().mockResolvedValue({ data: null, error: null }),
       })),
     });
@@ -84,6 +86,7 @@ describe("useSubscription", () => {
       from: jest.fn(() => ({
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
+        abortSignal: jest.fn().mockReturnThis(),
         single: jest.fn().mockResolvedValue({
           data: {
             plan: "max",

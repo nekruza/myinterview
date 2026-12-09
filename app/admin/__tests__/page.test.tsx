@@ -74,7 +74,7 @@ describe("Admin dashboard", () => {
     renderPage();
 
     await screen.findByText("first@example.com");
-    expect(fetchMock).toHaveBeenCalledWith("/api/admin/applications", undefined);
+    expect(fetchMock).toHaveBeenCalledWith("/api/admin/applications", expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });
 
   it("removes a deleted waitlist entry once the server confirms", async () => {

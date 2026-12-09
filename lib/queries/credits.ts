@@ -15,8 +15,8 @@ export interface Credits {
   max: number | null;
 }
 
-export async function fetchCredits(): Promise<Credits> {
-  const res = await fetch("/api/sessions/usage", { cache: "no-store" });
+export async function fetchCredits({ signal }: { signal?: AbortSignal } = {}): Promise<Credits> {
+  const res = await fetch("/api/sessions/usage", { cache: "no-store", signal });
   if (!res.ok) throw Object.assign(new Error("Failed to fetch credits"), { status: res.status });
   return res.json();
 }

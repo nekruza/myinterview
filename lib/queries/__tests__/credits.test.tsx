@@ -73,3 +73,27 @@ describe("useCredits", () => {
     await waitFor(() => expect(result.current.data?.remaining).toBe(3));
   });
 });
+
+describe("request cancellation", () => {
+  it("hands React Query's abort signal to fetch", async () => {
+    respondWith(AUTH_CREDITS);
+
+    const { result } = renderHook(() => useCredits(), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(global.fetch).toHaveBeenCalledWith(
+      "/api/sessions/usage",
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    );
+  });
+
+  it("aborts the request when its last reader unmounts", async () => {
+    (global.fetch as jest.Mock).mockImplementationOnce(() => new Promise(() => {}));
+
+    const { unmount } = renderHook(() => useCredits(), { wrapper });
+    const { signal } = (global.fetch as jest.Mock).mock.calls[0][1] as { signal: AbortSignal };
+    unmount();
+
+    await waitFor(() => expect(signal.aborted).toBe(true));
+  });
+});

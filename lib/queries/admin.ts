@@ -32,16 +32,16 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 export function useAdminWaitlist() {
   return useQuery({
     queryKey: QUERY_KEYS.adminWaitlist,
-    queryFn: async () =>
-      (await request<{ data: WaitlistEntry[] | null }>("/api/admin/waitlist")).data ?? [],
+    queryFn: async ({ signal }) =>
+      (await request<{ data: WaitlistEntry[] | null }>("/api/admin/waitlist", { signal })).data ?? [],
   });
 }
 
 export function useAdminApplications() {
   return useQuery({
     queryKey: QUERY_KEYS.adminApplications,
-    queryFn: async () =>
-      (await request<{ data: Application[] | null }>("/api/admin/applications")).data ?? [],
+    queryFn: async ({ signal }) =>
+      (await request<{ data: Application[] | null }>("/api/admin/applications", { signal })).data ?? [],
   });
 }
 

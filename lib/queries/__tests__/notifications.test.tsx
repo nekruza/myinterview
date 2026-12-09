@@ -46,7 +46,7 @@ describe("useNotifications", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual([mockNotification]);
-    expect(global.fetch).toHaveBeenCalledWith("/api/notifications");
+    expect(global.fetch).toHaveBeenCalledWith("/api/notifications", expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });
 });
 

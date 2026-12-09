@@ -42,7 +42,7 @@ describe("useDashboard", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual(DASHBOARD);
-    expect(global.fetch).toHaveBeenCalledWith("/api/dashboard");
+    expect(global.fetch).toHaveBeenCalledWith("/api/dashboard", expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });
 
   it("surfaces the HTTP status when the request fails", async () => {

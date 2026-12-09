@@ -58,7 +58,7 @@ describe("useProfile", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual(mockProfile);
-    expect(global.fetch).toHaveBeenCalledWith("/api/profile");
+    expect(global.fetch).toHaveBeenCalledWith("/api/profile", expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });
 
   it("throws on non-ok response", async () => {

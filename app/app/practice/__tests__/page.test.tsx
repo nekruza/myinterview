@@ -26,10 +26,12 @@ jest.mock("@/lib/supabase/client", () => ({
     from: () => ({
       select: () => ({
         eq: () => ({
-          single: () =>
-            new Promise((resolve) => {
-              resolveProfile = (data) => resolve({ data, error: null });
-            }),
+          abortSignal: () => ({
+            single: () =>
+              new Promise((resolve) => {
+                resolveProfile = (data) => resolve({ data, error: null });
+              }),
+          }),
         }),
       }),
     }),

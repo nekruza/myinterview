@@ -38,6 +38,7 @@ const CHAIN_METHODS = [
   "order",
   "limit",
   "range",
+  "abortSignal",
 ] as const;
 
 export type MockQueryBuilder = {

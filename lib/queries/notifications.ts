@@ -16,8 +16,8 @@ export interface Notification {
   created_at: string;
 }
 
-async function fetchNotifications(): Promise<Notification[]> {
-  const res = await fetch("/api/notifications");
+async function fetchNotifications(signal?: AbortSignal): Promise<Notification[]> {
+  const res = await fetch("/api/notifications", { signal });
   if (!res.ok) throw Object.assign(new Error("Failed to fetch notifications"), { status: res.status });
   const data = await res.json();
   return data.notifications ?? [];
@@ -26,7 +26,7 @@ async function fetchNotifications(): Promise<Notification[]> {
 export function useNotifications() {
   return useQuery({
     queryKey: QUERY_KEYS.notifications,
-    queryFn: fetchNotifications,
+    queryFn: ({ signal }) => fetchNotifications(signal),
     staleTime: 60 * 1000, // 1 minute
   });
 }

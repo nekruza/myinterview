@@ -6,8 +6,8 @@ import type { UserProfile } from "@/lib/types/profile";
 
 // ── General profile (used by AppSidebar and peer-practice) ───────────────────
 
-async function fetchProfile(): Promise<UserProfile> {
-  const res = await fetch("/api/profile");
+async function fetchProfile(signal?: AbortSignal): Promise<UserProfile> {
+  const res = await fetch("/api/profile", { signal });
   if (!res.ok) throw Object.assign(new Error("Failed to fetch profile"), { status: res.status });
   return res.json();
 }
@@ -15,7 +15,7 @@ async function fetchProfile(): Promise<UserProfile> {
 export function useProfile() {
   return useQuery({
     queryKey: QUERY_KEYS.profile,
-    queryFn: fetchProfile,
+    queryFn: ({ signal }) => fetchProfile(signal),
   });
 }
 
@@ -39,7 +39,10 @@ export interface SettingsProfile {
   wants_tips: boolean | null;
 }
 
-async function fetchSettingsProfile(userId: string | null): Promise<SettingsProfile | null> {
+async function fetchSettingsProfile(
+  userId: string | null,
+  signal: AbortSignal
+): Promise<SettingsProfile | null> {
   if (!userId) return null;
   const supabase = createClient();
   const { data, error } = await supabase
@@ -48,6 +51,7 @@ async function fetchSettingsProfile(userId: string | null): Promise<SettingsProf
       "full_name, avatar_url, resume_url, experience_level, interview_timeline, target_companies, email_notifications, match_alerts, interview_style, interview_duration, practice_partner, interview_language, interview_platform, feedback_preference, wants_tips"
     )
     .eq("id", userId)
+    .abortSignal(signal)
     .single();
   if (error) throw Object.assign(new Error(error.message), { code: error.code });
   return data ?? null;
@@ -59,7 +63,7 @@ export function useSettingsProfile() {
   const userId = useSessionUser()?.id ?? null;
   return useQuery({
     queryKey: QUERY_KEYS.settingsProfile,
-    queryFn: () => fetchSettingsProfile(userId),
+    queryFn: ({ signal }) => fetchSettingsProfile(userId, signal),
   });
 }
 
@@ -73,13 +77,17 @@ export interface PracticeProfile {
   target_role: string | null;
 }
 
-async function fetchPracticeProfile(userId: string | null): Promise<PracticeProfile | null> {
+async function fetchPracticeProfile(
+  userId: string | null,
+  signal: AbortSignal
+): Promise<PracticeProfile | null> {
   // Anonymous visitors can practise too; they simply have no saved profile.
   if (!userId) return null;
   const { data, error } = await createClient()
     .from("profiles")
     .select("resume_url, resume_text, experience_level, interview_style, target_role")
     .eq("id", userId)
+    .abortSignal(signal)
     .single();
   if (error) throw Object.assign(new Error(error.message), { code: error.code });
   return data ?? null;
@@ -89,7 +97,7 @@ export function usePracticeProfile() {
   const userId = useSessionUser()?.id ?? null;
   return useQuery({
     queryKey: QUERY_KEYS.practiceProfile,
-    queryFn: () => fetchPracticeProfile(userId),
+    queryFn: ({ signal }) => fetchPracticeProfile(userId, signal),
   });
 }
 

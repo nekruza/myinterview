@@ -36,8 +36,8 @@ export interface PeerSession {
 
 // ── Queries ──────────────────────────────────────────────────────────────────
 
-async function fetchPeerSessions(): Promise<{ sessions: PeerSession[]; userId: string }> {
-  const res = await fetch("/api/peer-sessions");
+async function fetchPeerSessions(signal?: AbortSignal): Promise<{ sessions: PeerSession[]; userId: string }> {
+  const res = await fetch("/api/peer-sessions", { signal });
   if (!res.ok) throw Object.assign(new Error("Failed to fetch sessions"), { status: res.status });
   return res.json();
 }
@@ -45,13 +45,13 @@ async function fetchPeerSessions(): Promise<{ sessions: PeerSession[]; userId: s
 export function usePeerSessions() {
   return useQuery({
     queryKey: QUERY_KEYS.peerSessions,
-    queryFn: fetchPeerSessions,
+    queryFn: ({ signal }) => fetchPeerSessions(signal),
     staleTime: 30 * 1000, // 30 seconds
   });
 }
 
-async function fetchPeerSession(id: string): Promise<{ session: PeerSession; userId: string }> {
-  const res = await fetch(`/api/peer-sessions/${id}`);
+async function fetchPeerSession(id: string, signal?: AbortSignal): Promise<{ session: PeerSession; userId: string }> {
+  const res = await fetch(`/api/peer-sessions/${id}`, { signal });
   if (!res.ok) throw Object.assign(new Error("Failed to fetch session"), { status: res.status });
   return res.json();
 }
@@ -59,7 +59,7 @@ async function fetchPeerSession(id: string): Promise<{ session: PeerSession; use
 export function usePeerSession(id: string) {
   return useQuery({
     queryKey: QUERY_KEYS.peerSession(id),
-    queryFn: () => fetchPeerSession(id),
+    queryFn: ({ signal }) => fetchPeerSession(id, signal),
     staleTime: 10 * 1000, // 10 seconds
   });
 }
